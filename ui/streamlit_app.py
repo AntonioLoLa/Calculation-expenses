@@ -1,7 +1,8 @@
 import streamlit as st
 import requests
+from app.config import settings
 
-API_URL = "http://api:8000/analyze"
+API_URL = settings.api_url
 
 # Helpers
 def format_amount(value: float, lang: str) -> str:
@@ -88,7 +89,7 @@ t = TEXTS[lang_code]
 # Header
 st.title(t["title"])
 st.write(t["subtitle"])
-
+ 
 
 # File upload
 uploaded_file = st.file_uploader(t["upload"], type=["csv", "xlsx"])

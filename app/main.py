@@ -37,11 +37,12 @@ async def analyze_expenses(
     ai_summary = None
     ai_enabled = False
 
-    try:
-        ai_summary = await generate_ai_summary(df_enriched, lang)
-        ai_enabled = True
-    except Exception:
-        pass
+    if settings.ai_enabled: 
+        try:
+            ai_summary = await generate_ai_summary(df_enriched, lang)
+            ai_enabled = True
+        except Exception:
+            pass
 
     resp = AnalyzeResponse(
         file_hash=file_hash,
