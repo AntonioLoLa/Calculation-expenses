@@ -1,67 +1,75 @@
 from __future__ import annotations
 import pandas as pd
 import numpy as np
-
-
-
-# Categorization rules
-CATEGORY_RULES = [
-    ("rent", ["rent", "alquiler", "hipoteca"]),
-    ("groceries", ["supermarket", "grocery", "mercadona", "lidl", "carrefour", "aldi"]),
-    ("transport", ["uber", "cabify", "metro", "bus", "renfe", "gasolina", "repsol", "shell"]),
-    ("restaurants", ["restaurant", "bar", "cafe", "glovo", "just eat", "deliveroo"]),
-    ("subscriptions", ["netflix", "spotify", "prime", "hbo", "icloud", "apple.com"]),
-    ("utilities", ["electric", "luz", "agua", "gas", "internet", "telefon"]),
-    ("health", ["pharmacy", "farmacia", "doctor", "dentist", "seguro"]),
-]
-
-INCOME_KEYWORDS = [
-    "bizum recibido",
-    "nomina",
-    "ingreso",
-    "salary",
-    "ingreso cajero",
-]
+from app.services.bank_config import get_bank_config
 
 
 TEXTS = {
     "es": {
         "main_msg": "La mayor parte del gasto fue en {category}.",
         "no_data": "No hay suficientes datos para analizar los gastos.",
+        "anomaly": "Gasto inusual de {amount} € en {category}",
+        "concentration": "El {percent}% de tu gasto se concentra en '{category}'. Podrías revisar si es posible reducirlo.",
     },
     "en": {
         "main_msg": "Most of your spending was on {category}.",
         "no_data": "There is not enough data to analyze expenses.",
+        "anomaly": "Unusual expense of {amount} € in {category}",
+        "concentration": "{percent}% of your spending is concentrated in '{category}'. You may want to review if you can reduce it.",
     },
 }
 
 
-def categorize(description: str) -> str:
+def categorize(description: str, category_rules: dict) -> str:
+    """Categorize a transaction based on its description and the provided rules."""
     d = description.lower()
-    for cat, keys in CATEGORY_RULES:
+    for cat, keys in category_rules.items():
         if any(k in d for k in keys):
             return cat
     return "other"
 
 
-def analyze(df: pd.DataFrame, lang: str = "es") -> dict:
+def _is_income(description: str, income_keywords: list) -> bool:
+    """
+    Determine if a transaction is an income based on keywords.
+    """
+    desc_lower = description.lower()
+    return any(keyword in desc_lower for keyword in income_keywords)
+
+
+def analyze(df: pd.DataFrame, lang: str = "es", bank: str = "caixabank") -> dict:
     t = TEXTS.get(lang, TEXTS["es"])
     df = df.copy()
+    
+    # Get bank configuration
+    bank_config = get_bank_config(bank)
+    income_keywords = bank_config["income_keywords"]
+    category_rules = bank_config["categories"]
 
     if not pd.api.types.is_datetime64_any_dtype(df["date"]):
         df["date"] = pd.to_datetime(df["date"], dayfirst=True, errors="coerce")
 
     
-    # Split expenses / incomes    
-    expenses = df[df["amount"] < 0].copy()
-    incomes = df[df["amount"] > 0].copy()
+    # Split expenses / incomes
+    # Use keyword-based detection in addition to sign
+    df["is_income"] = df["description"].apply(lambda x: _is_income(x, income_keywords))
+    
+    incomes = df[df["is_income"]].copy()
+    expenses = df[~df["is_income"] & (df["amount"] < 0)].copy()
+    
+    # Handle cases where income keywords exist but amount is negative (should not happen after parsing)
+    misclassified_incomes = df[df["is_income"] & (df["amount"] < 0)].copy()
+    if not misclassified_incomes.empty:
+        incomes = pd.concat([incomes, misclassified_incomes], ignore_index=True)
+        expenses = expenses[~expenses.index.isin(misclassified_incomes.index)]
 
     expenses["amount_abs"] = -expenses["amount"]
-    incomes["amount_abs"] = incomes["amount"]
+    incomes["amount_abs"] = incomes["amount"].abs()
 
-    expenses["category"] = expenses["description"].apply(categorize)
+    expenses["category"] = expenses["description"].apply(lambda x: categorize(x, category_rules))
     expenses["month"] = expenses["date"].dt.to_period("M").astype(str)
     incomes["month"] = incomes["date"].dt.to_period("M").astype(str)
+
 
     
     # Totals    
@@ -144,7 +152,10 @@ def analyze(df: pd.DataFrame, lang: str = "es") -> dict:
 
         for _, r in big.iterrows():
             anomalies.append(
-                f"Gasto inusual de {round(r['amount_abs'], 2)} € en {r['category']}"
+                t["anomaly"].format(
+                    amount=round(r['amount_abs'], 2),
+                    category=r['category']
+                )
             )
 
     # Recommendations (simple heuristics)
@@ -156,8 +167,10 @@ def analyze(df: pd.DataFrame, lang: str = "es") -> dict:
 
         if share > 0.4:
             recommendations.append(
-                f"El {int(share * 100)}% de tu gasto se concentra en '{main_cat}'. "
-                "Podrías revisar si es posible reducirlo."
+                t["concentration"].format(
+                    percent=int(share * 100),
+                    category=main_cat
+                )
             )
 
 

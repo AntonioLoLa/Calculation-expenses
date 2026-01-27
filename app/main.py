@@ -7,6 +7,7 @@ from app.schemas import AnalyzeResponse
 from app.services.analytics import analyze
 from app.services.ai import generate_ai_summary
 from app.services.parser.factory import parse_file
+from app.services.bank_config import get_available_banks
 
 app = FastAPI(title="Expense Optimizer API", version="1.0.0")
 
@@ -16,10 +17,20 @@ def health():
     return {"status": "ok"}
 
 
+@app.get("/banks")
+def get_banks():
+    """Get available banks for selection."""
+    banks = get_available_banks()
+    return {
+        "banks": [{"key": key, "name": name} for key, name in banks]
+    }
+
+
 @app.post("/analyze", response_model=AnalyzeResponse)
 async def analyze_expenses(
     file: UploadFile = File(...),
     lang: str = Form("es"),
+    bank: str = Form("caixabank"),
 ):
     content = await file.read()
 
@@ -28,9 +39,9 @@ async def analyze_expenses(
 
     file_hash = sha256_bytes(content)
 
-    df = parse_file(file.filename, content)
+    df = parse_file(file.filename, content, bank=bank)
 
-    base = analyze(df, lang)
+    base = analyze(df, lang=lang, bank=bank)
     df_enriched = base.pop("df_enriched")
     human_summary = base.pop("human_summary")
 

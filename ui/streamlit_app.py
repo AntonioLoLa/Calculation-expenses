@@ -1,8 +1,18 @@
 import streamlit as st
 import requests
+import os
 from app.config import settings
 
-API_URL = settings.api_url
+# Detect if running in Docker or locally
+API_URL = os.getenv("API_URL") or settings.api_url
+
+# Fallback to localhost if API_URL points to docker internal network and not accessible
+if "http://api:" in API_URL:
+    # Try Docker internal URL first, fallback to localhost
+    try:
+        requests.head(API_URL.rstrip('/analyze'), timeout=1)
+    except:
+        API_URL = "http://localhost:8000/analyze"
 
 # Helpers
 def format_amount(value: float, lang: str) -> str:
@@ -17,6 +27,7 @@ TEXTS = {
     "es": {
         "title": "💰 Optimizador de Gastos",
         "subtitle": "Sube tu archivo bancario y te explico tus gastos de forma sencilla.",
+        "bank_label": "🏦 Banco",
         "upload": "Sube tu archivo",
         "analyzing": "Analizando gastos...",
         "summary": "📊 Resumen general",
@@ -40,10 +51,14 @@ TEXTS = {
             "Realizaste **{tx} movimientos de gasto**.\n\n"
             "👉 **{msg}**"
         ),
+        "month_income": "Ingresos",
+        "month_expenses": "Gastos",
+        "month_balance": "Balance",
     },
     "en": {
         "title": "💰 Expense Optimizer",
         "subtitle": "Upload your bank file and I will explain your spending in a simple way.",
+        "bank_label": "🏦 Bank",
         "upload": "Upload your file",
         "analyzing": "Analyzing expenses...",
         "summary": "📊 General summary",
@@ -67,6 +82,9 @@ TEXTS = {
             "You made **{tx} expense transactions**.\n\n"
             "👉 **{msg}**"
         ),
+        "month_income": "Income",
+        "month_expenses": "Expenses",
+        "month_balance": "Balance",
     },
 }
 
@@ -89,6 +107,30 @@ t = TEXTS[lang_code]
 # Header
 st.title(t["title"])
 st.write(t["subtitle"])
+
+
+# Get available banks (with timeout to avoid blocking UI)
+bank_options = {
+    "es": {"CaixaBank": "caixabank", "Genérico": "generic"},
+    "en": {"CaixaBank": "caixabank", "Generic": "generic"},
+}
+
+try:
+    banks_response = requests.get(f"{API_URL.rstrip('/')}/banks", timeout=2)
+    if banks_response.status_code == 200:
+        banks_data = banks_response.json()
+        bank_dict = {bank["name"]: bank["key"] for bank in banks_data["banks"]}
+        bank_options[lang_code] = bank_dict
+except:
+    pass
+
+# Use language-specific bank options
+selected_bank_names = bank_options.get(lang_code, bank_options["es"])
+
+# Bank selector
+selected_bank_name = st.selectbox(t["bank_label"], list(selected_bank_names.keys()), index=0)
+selected_bank = selected_bank_names[selected_bank_name]
+
  
 
 # File upload
@@ -101,7 +143,7 @@ if uploaded_file:
         response = requests.post(
             API_URL,
             files={"file": uploaded_file},
-            data={"lang": lang_code},
+            data={"lang": lang_code, "bank": selected_bank},
         )
 
     if response.status_code != 200:
@@ -171,9 +213,9 @@ if uploaded_file:
         st.markdown(
             f"""
             **{m['month']}**  
-            ➕ Ingresos: {format_amount(m['incomes'], lang_code)} €  
-            ➖ Gastos: {format_amount(m['expenses'], lang_code)} €  
-            💰 Balance: **{format_amount(m['balance'], lang_code)} €**
+            ➕ {t["month_income"]}: {format_amount(m['incomes'], lang_code)} €  
+            ➖ {t["month_expenses"]}: {format_amount(m['expenses'], lang_code)} €  
+            💰 {t["month_balance"]}: **{format_amount(m['balance'], lang_code)} €**
             """
         )
     
