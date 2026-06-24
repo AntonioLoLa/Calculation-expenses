@@ -1,5 +1,6 @@
-from pydantic import BaseModel
 from typing import Any
+
+from pydantic import BaseModel
 
 
 class HumanSummary(BaseModel):
@@ -20,13 +21,14 @@ class MonthlyBalance(BaseModel):
 class AnalyzeResponse(BaseModel):
     file_hash: str
     rows: int
-    currency_guess: str | None = None
 
     totals: dict[str, Any]
     category_breakdown: list[dict[str, Any]]
     monthly_balance: list[MonthlyBalance]
 
     human_summary: HumanSummary
+    anomalies: list[str] = []
+    recommendations: list[str] = []
 
     ai_summary: str | None = None
     ai_enabled: bool

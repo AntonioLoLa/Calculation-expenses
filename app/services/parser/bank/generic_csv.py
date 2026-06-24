@@ -1,55 +1,82 @@
 import io
+
 import pandas as pd
-from app.services.parser.base import BankParser
+
 from app.services.bank_config import get_bank_config
+from app.services.keywords import correct_amount_sign
+from app.services.parser.base import NORMALIZED_COLUMNS, BankParser
+
+#: Common source column names mapped onto the normalized schema.
+COLUMN_ALIASES = {
+    "fecha": "date",
+    "concepto": "description",
+    "detalle": "description",
+    "importe": "amount",
+    "monto": "amount",
+    "cantidad": "amount",
+}
+
+
+def _to_amount(series: pd.Series) -> pd.Series:
+    """Parse amounts, tolerating both US (``45.20``) and European (``1.400,94EUR``) formats."""
+    numeric = pd.to_numeric(series, errors="coerce")
+    if numeric.notna().all():
+        return numeric
+
+    # Fallback for European-formatted strings: strip currency, drop thousands
+    # separators, then convert the comma decimal to a dot.
+    cleaned = (
+        series.astype(str).str.upper()
+        .str.replace(r"[^0-9,.\-]", "", regex=True)
+        .str.replace(".", "", regex=False)
+        .str.replace(",", ".", regex=False)
+    )
+    return numeric.fillna(pd.to_numeric(cleaned, errors="coerce"))
 
 
 class GenericCSVParser(BankParser):
+    """Fallback parser for generic CSV/Excel statements (used for any bank)."""
 
     def can_parse(self, filename: str, content: bytes) -> bool:
-        return filename.lower().endswith(".csv")
+        name = filename.lower().strip()
+        return name.endswith((".csv", ".xlsx", ".xls"))
 
     def parse(self, content: bytes, bank_key: str = "generic") -> pd.DataFrame:
-        bank_config = get_bank_config(bank_key)
-        income_keywords = bank_config["income_keywords"]
-        expense_keywords = bank_config["expense_keywords"]
-        
-        df = pd.read_csv(io.BytesIO(content))
-        df.columns = [c.lower().strip() for c in df.columns]
+        config = get_bank_config(bank_key)
 
+        df = self._read(content)
+        df.columns = [str(c).strip().lower() for c in df.columns]
         df = df.rename(columns={
-            "fecha": "date",
-            "concepto": "description",
-            "importe": "amount",
+            src: dst for src, dst in COLUMN_ALIASES.items() if src in df.columns
         })
 
+        missing = {"date", "amount", "description"} - set(df.columns)
+        if missing:
+            raise ValueError(
+                f"Missing required columns: {sorted(missing)}. "
+                "Expected date, amount and description (or known aliases)."
+            )
+
+        # Generic statements are expected in ISO-ish dates; let pandas infer
+        # (forcing dayfirst would corrupt unambiguous YYYY-MM-DD values).
         df["date"] = pd.to_datetime(df["date"], errors="coerce")
-        df["amount"] = pd.to_numeric(df["amount"], errors="coerce")
-        df["description"] = df["description"].astype(str)
-        
-        # Correct amount signs based on keywords
-        df["amount"] = df.apply(
-            lambda row: self._correct_amount_sign(
-                row["amount"], 
-                row["description"],
-                income_keywords,
-                expense_keywords
-            ),
-            axis=1
+        df["amount"] = _to_amount(df["amount"])
+        df["description"] = df["description"].astype(str).str.strip()
+        df["amount"] = correct_amount_sign(
+            df["amount"], df["description"],
+            config["income_keywords"], config["expense_keywords"],
         )
 
-        return df[["date", "amount", "description"]].dropna()
+        df = df.dropna(subset=["date", "amount"])
+        df = df[df["description"].str.len() > 0]
+        return df[NORMALIZED_COLUMNS].reset_index(drop=True)
 
-    def _correct_amount_sign(self, amount: float, description: str, income_keywords: list, expense_keywords: list) -> float:
-        """Correct the sign of the amount based on description keywords."""
-        desc_lower = description.lower()
-        
-        is_income = any(keyword in desc_lower for keyword in income_keywords)
-        is_expense = any(keyword in desc_lower for keyword in expense_keywords)
-        
-        if is_income and amount < 0:
-            return -amount
-        elif is_expense and amount > 0:
-            return -amount
-        
-        return amount
+    @staticmethod
+    def _read(content: bytes) -> pd.DataFrame:
+        buffer = io.BytesIO(content)
+        # CSV is the common case; fall back to Excel when the bytes aren't CSV.
+        try:
+            return pd.read_csv(buffer)
+        except (UnicodeDecodeError, pd.errors.ParserError):
+            buffer.seek(0)
+            return pd.read_excel(buffer)
