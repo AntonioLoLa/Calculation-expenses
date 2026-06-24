@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import re
+
 import httpx
 import pandas as pd
-
 
 # Config
 OLLAMA_URL = "http://host.docker.internal:11434/api/generate"

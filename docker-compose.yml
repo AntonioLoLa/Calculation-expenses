@@ -8,13 +8,21 @@ services:
     volumes:
       - ./:/app
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
 
   ui:
     build: .
     ports:
       - "8501:8501"
+    environment:
+      - API_URL=http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
     volumes:
       - ./:/app
-    environment:
-      - PYTHONPATH=/app
-    command: streamlit run ui/streamlit_app.py
+    command: streamlit run ui/streamlit_app.py --server.address 0.0.0.0

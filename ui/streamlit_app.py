@@ -1,242 +1,336 @@
-import streamlit as st
-import requests
+"""Streamlit front-end for the Expense Optimizer API.
+
+Decoupled from the backend package: it only talks to the REST API over HTTP,
+so it can run locally or in Docker without importing application code.
+"""
+
 import os
-from app.config import settings
 
-# Detect if running in Docker or locally
-API_URL = os.getenv("API_URL") or settings.api_url
+import altair as alt
+import pandas as pd
+import requests
+import streamlit as st
 
-# Fallback to localhost if API_URL points to docker internal network and not accessible
-if "http://api:" in API_URL:
-    # Try Docker internal URL first, fallback to localhost
-    try:
-        requests.head(API_URL.rstrip('/analyze'), timeout=1)
-    except:
-        API_URL = "http://localhost:8000/analyze"
+# --------------------------------------------------------------------------- #
+# Configuration
+# --------------------------------------------------------------------------- #
+GREEN, RED, BLUE, SLATE = "#16a34a", "#dc2626", "#2563eb", "#64748b"
 
-# Helpers
-def format_amount(value: float, lang: str) -> str:
-    if value is None:
-        return "-"
-    if lang == "es":
-        return f"{value:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
-    return f"{value:,.2f}"
 
-# Texts (i18n)
+def resolve_api_base() -> str:
+    """Pick a reachable API base URL (handles Docker-internal vs. local runs)."""
+    raw = os.getenv("API_URL", "").strip().rstrip("/")
+    if raw.endswith("/analyze"):
+        raw = raw[: -len("/analyze")]
+
+    candidates = [c for c in (raw, "http://localhost:8000") if c]
+    for url in candidates:
+        try:
+            requests.get(f"{url}/health", timeout=1.5)
+            return url
+        except requests.RequestException:
+            continue
+    return candidates[0] if candidates else "http://localhost:8000"
+
+
+API_BASE = resolve_api_base()
+
+# --------------------------------------------------------------------------- #
+# i18n
+# --------------------------------------------------------------------------- #
 TEXTS = {
     "es": {
-        "title": "💰 Optimizador de Gastos",
-        "subtitle": "Sube tu archivo bancario y te explico tus gastos de forma sencilla.",
-        "bank_label": "🏦 Banco",
-        "upload": "Sube tu archivo",
-        "analyzing": "Analizando gastos...",
-        "summary": "📊 Resumen general",
-        "totals": "💵 Totales",
+        "title": "Expense Optimizer",
+        "subtitle": "Sube tu extracto bancario y descubre a dónde va tu dinero.",
+        "controls": "Configuración",
+        "language": "Idioma",
+        "bank": "Banco",
+        "upload": "Extracto bancario (CSV o XLSX)",
+        "empty": "Sube un archivo para empezar. Puedes probar con `data/expenses_sample.csv`.",
+        "analyzing": "Analizando tus gastos…",
+        "error": "No se pudo analizar el archivo. Revisa el formato e inténtalo de nuevo.",
         "expenses": "Gastos",
         "incomes": "Ingresos",
         "balance": "Balance",
         "avg": "Gasto medio",
         "median": "Gasto mediano",
-        "by_category": "🛒 ¿En qué se fue el dinero?",
-        "monthly_balance": "📅 Ingresos, gastos y balance por mes",
-        "anomalies": "⚠️ Gastos a revisar",
-        "no_anomalies": "No se detectaron gastos fuera de lo habitual.",
-        "recommendations": "💡 Recomendaciones",
-        "no_recommendations": "No se detectan recomendaciones importantes.",
-        "ai": "🤖 Análisis inteligente",
-        "all_good": "👍 Todo bajo control",
-        "error": "❌ Error al analizar el archivo",
-        "summary_text": (
-            "**Has gastado aproximadamente `{total} €`.**\n\n"
-            "Realizaste **{tx} movimientos de gasto**.\n\n"
-            "👉 **{msg}**"
-        ),
-        "month_income": "Ingresos",
-        "month_expenses": "Gastos",
-        "month_balance": "Balance",
+        "tx": "Movimientos",
+        "by_category": "¿En qué se va el dinero?",
+        "category": "Categoría",
+        "amount": "Importe",
+        "share": "Peso",
+        "monthly": "Evolución mensual",
+        "month": "Mes",
+        "anomalies": "Gastos a revisar",
+        "recommendations": "Recomendaciones",
+        "all_good": "Todo bajo control: no se detectaron gastos fuera de lo habitual.",
+        "ai": "Análisis con IA",
+        "summary": "Has gastado **{total} €** en **{tx}** movimientos. {msg}",
     },
     "en": {
-        "title": "💰 Expense Optimizer",
-        "subtitle": "Upload your bank file and I will explain your spending in a simple way.",
-        "bank_label": "🏦 Bank",
-        "upload": "Upload your file",
-        "analyzing": "Analyzing expenses...",
-        "summary": "📊 General summary",
-        "totals": "💵 Totals",
+        "title": "Expense Optimizer",
+        "subtitle": "Upload your bank statement and see where your money goes.",
+        "controls": "Settings",
+        "language": "Language",
+        "bank": "Bank",
+        "upload": "Bank statement (CSV or XLSX)",
+        "empty": "Upload a file to get started. You can try `data/expenses_sample.csv`.",
+        "analyzing": "Analyzing your spending…",
+        "error": "Could not analyze the file. Check the format and try again.",
         "expenses": "Expenses",
-        "incomes": "Incomes",
+        "incomes": "Income",
         "balance": "Balance",
-        "avg": "Average transaction",
-        "median": "Median transaction",
-        "by_category": "🛒 Where did the money go?",
-        "monthly_balance": "📅 Monthly income, expenses and balance",
-        "anomalies": "⚠️ Expenses to review",
-        "no_anomalies": "No unusual expenses detected.",
-        "recommendations": "💡 Recommendations",
-        "no_recommendations": "No important recommendations detected.",
-        "ai": "🤖 AI analysis",
-        "all_good": "👍 Everything looks fine",
-        "error": "❌ Error analyzing the file",
-        "summary_text": (
-            "**You spent approximately `{total} €`.**\n\n"
-            "You made **{tx} expense transactions**.\n\n"
-            "👉 **{msg}**"
-        ),
-        "month_income": "Income",
-        "month_expenses": "Expenses",
-        "month_balance": "Balance",
+        "avg": "Avg. expense",
+        "median": "Median expense",
+        "tx": "Transactions",
+        "by_category": "Where does the money go?",
+        "category": "Category",
+        "amount": "Amount",
+        "share": "Share",
+        "monthly": "Monthly evolution",
+        "month": "Month",
+        "anomalies": "Expenses to review",
+        "recommendations": "Recommendations",
+        "all_good": "All under control: no unusual expenses detected.",
+        "ai": "AI analysis",
+        "summary": "You spent **{total} €** across **{tx}** transactions. {msg}",
+    },
+}
+
+CATEGORY_LABELS = {
+    "es": {
+        "rent": "🏠 Alquiler", "groceries": "🛒 Supermercado", "transport": "🚗 Transporte",
+        "restaurants": "🍽️ Restaurantes", "subscriptions": "📺 Suscripciones",
+        "utilities": "💡 Suministros", "health": "🏥 Salud", "shopping": "🛍️ Compras",
+        "entertainment": "🎭 Ocio", "services": "💇 Servicios", "clothing": "👕 Ropa",
+        "other": "📦 Otros",
+    },
+    "en": {
+        "rent": "🏠 Rent", "groceries": "🛒 Groceries", "transport": "🚗 Transport",
+        "restaurants": "🍽️ Restaurants", "subscriptions": "📺 Subscriptions",
+        "utilities": "💡 Utilities", "health": "🏥 Health", "shopping": "🛍️ Shopping",
+        "entertainment": "🎭 Entertainment", "services": "💇 Services", "clothing": "👕 Clothing",
+        "other": "📦 Other",
     },
 }
 
 
-
-# Page config
-st.set_page_config(
-    page_title="Expense Optimizer",
-    page_icon="💰",
-    layout="centered",
-)
+def cat_label(category: str, lang: str) -> str:
+    return CATEGORY_LABELS[lang].get(category, category.capitalize())
 
 
-# Language selector
-lang_label = st.selectbox("🌍 Language / Idioma", ["Español", "English"])
-lang_code = "es" if lang_label == "Español" else "en"
-t = TEXTS[lang_code]
+def fmt(value: float | None, lang: str) -> str:
+    """Format a number with locale-aware thousands/decimal separators."""
+    if value is None:
+        return "—"
+    formatted = f"{value:,.2f}"
+    if lang == "es":
+        formatted = formatted.replace(",", "X").replace(".", ",").replace("X", ".")
+    return formatted
 
 
-# Header
-st.title(t["title"])
-st.write(t["subtitle"])
+# --------------------------------------------------------------------------- #
+# API calls
+# --------------------------------------------------------------------------- #
+@st.cache_data(ttl=300)
+def fetch_banks(lang: str) -> dict[str, str]:
+    """Return a {display_name: key} mapping, falling back to a sane default."""
+    fallback = {"CaixaBank": "caixabank", "Genérico" if lang == "es" else "Generic": "generic"}
+    try:
+        resp = requests.get(f"{API_BASE}/banks", timeout=3)
+        resp.raise_for_status()
+        return {b["name"]: b["key"] for b in resp.json()["banks"]} or fallback
+    except (requests.RequestException, KeyError, ValueError):
+        return fallback
 
 
-# Get available banks (with timeout to avoid blocking UI)
-bank_options = {
-    "es": {"CaixaBank": "caixabank", "Genérico": "generic"},
-    "en": {"CaixaBank": "caixabank", "Generic": "generic"},
-}
-
-try:
-    banks_response = requests.get(f"{API_URL.rstrip('/')}/banks", timeout=2)
-    if banks_response.status_code == 200:
-        banks_data = banks_response.json()
-        bank_dict = {bank["name"]: bank["key"] for bank in banks_data["banks"]}
-        bank_options[lang_code] = bank_dict
-except:
-    pass
-
-# Use language-specific bank options
-selected_bank_names = bank_options.get(lang_code, bank_options["es"])
-
-# Bank selector
-selected_bank_name = st.selectbox(t["bank_label"], list(selected_bank_names.keys()), index=0)
-selected_bank = selected_bank_names[selected_bank_name]
-
- 
-
-# File upload
-uploaded_file = st.file_uploader(t["upload"], type=["csv", "xlsx"])
-
-
-# Analysis
-if uploaded_file:
-    with st.spinner(t["analyzing"]):
-        response = requests.post(
-            API_URL,
-            files={"file": uploaded_file},
-            data={"lang": lang_code, "bank": selected_bank},
+def analyze_file(file, lang: str, bank: str) -> dict | None:
+    try:
+        resp = requests.post(
+            f"{API_BASE}/analyze",
+            files={"file": (file.name, file.getvalue())},
+            data={"lang": lang, "bank": bank},
+            timeout=60,
         )
-
-    if response.status_code != 200:
-        st.error(t["error"])
-        st.stop()
-
-    data = response.json()
+        resp.raise_for_status()
+        return resp.json()
+    except requests.RequestException:
+        return None
 
 
-    # Human summary
+# --------------------------------------------------------------------------- #
+# Charts
+# --------------------------------------------------------------------------- #
+def category_chart(breakdown: list[dict], lang: str, t: dict) -> alt.Chart:
+    df = pd.DataFrame(breakdown)
+    df["label"] = df["category"].map(lambda c: cat_label(c, lang))
+    df["pct"] = (df["share"] * 100).round(1)
+    return (
+        alt.Chart(df)
+        .mark_bar(cornerRadiusEnd=4, color=BLUE)
+        .encode(
+            x=alt.X("amount:Q", title="€"),
+            y=alt.Y("label:N", sort="-x", title=None),
+            tooltip=[
+                alt.Tooltip("label:N", title=t["category"]),
+                alt.Tooltip("amount:Q", title=t["amount"], format=",.2f"),
+                alt.Tooltip("pct:Q", title=t["share"], format=".1f"),
+            ],
+        )
+        .properties(height=max(180, 38 * len(df)))
+    )
+
+
+def monthly_chart(monthly: list[dict], t: dict) -> alt.LayerChart:
+    df = pd.DataFrame(monthly)
+    long = df.melt(
+        id_vars="month", value_vars=["incomes", "expenses"],
+        var_name="type", value_name="value",
+    ).replace({"incomes": t["incomes"], "expenses": t["expenses"]})
+
+    bars = (
+        alt.Chart(long)
+        .mark_bar(cornerRadiusEnd=3)
+        .encode(
+            x=alt.X("month:N", title=None),
+            xOffset="type:N",
+            y=alt.Y("value:Q", title="€"),
+            color=alt.Color(
+                "type:N", title=None,
+                scale=alt.Scale(domain=[t["incomes"], t["expenses"]], range=[GREEN, RED]),
+            ),
+            tooltip=[
+                alt.Tooltip("month:N", title=t["month"]),
+                alt.Tooltip("type:N", title=""),
+                alt.Tooltip("value:Q", title="€", format=",.2f"),
+            ],
+        )
+    )
+    balance = (
+        alt.Chart(df)
+        .mark_line(point=True, color=SLATE, strokeDash=[4, 3])
+        .encode(
+            x="month:N",
+            y="balance:Q",
+            tooltip=[
+                alt.Tooltip("month:N", title=t["month"]),
+                alt.Tooltip("balance:Q", title=t["balance"], format=",.2f"),
+            ],
+        )
+    )
+    return (bars + balance).properties(height=320)
+
+
+# --------------------------------------------------------------------------- #
+# Rendering
+# --------------------------------------------------------------------------- #
+def render_results(data: dict, lang: str, t: dict) -> None:
+    totals = data["totals"]
     hs = data["human_summary"]
 
-    st.subheader(t["summary"])
-    st.markdown(
-        t["summary_text"].format(
-            total=format_amount(hs["total_spent"], lang_code),
-            tx=hs["transactions"],
-            msg=hs["message"],
-        )
+    summary = t["summary"].format(
+        total=fmt(hs["total_spent"], lang), tx=hs["transactions"], msg=hs["message"],
     )
+    st.markdown(f"#### {summary}")
 
-    # Totals
-    st.subheader(t["totals"])
+    c1, c2, c3 = st.columns(3)
+    c1.metric(t["expenses"], f"{fmt(totals['total_spend'], lang)} €")
+    c2.metric(t["incomes"], f"{fmt(totals['total_incomes'], lang)} €")
+    c3.metric(t["balance"], f"{fmt(totals['balance'], lang)} €",
+              delta=f"{fmt(totals['balance'], lang)} €", delta_color="normal")
 
-    col1, col2, col3 = st.columns(3)
-    col1.metric(
-        t["expenses"],
-        f"{format_amount(data['totals']['total_spend'], lang_code)} €",
-    )
-    col2.metric(
-        t["incomes"],
-        f"{format_amount(data['totals']['total_incomes'], lang_code)} €",
-    )
-    col3.metric(
-        t["balance"],
-        f"{format_amount(data['totals']['balance'], lang_code)} €",
-    )
+    c4, c5, c6 = st.columns(3)
+    c4.metric(t["avg"], f"{fmt(totals['avg_transaction'], lang)} €")
+    c5.metric(t["median"], f"{fmt(totals['median_transaction'], lang)} €")
+    c6.metric(t["tx"], hs["transactions"])
 
-    col4, col5 = st.columns(2)
-    col4.metric(
-        t["avg"],
-        f"{format_amount(data['totals']['avg_transaction'], lang_code)} €",
-    )
-    col5.metric(
-        t["median"],
-        f"{format_amount(data['totals']['median_transaction'], lang_code)} €",
-    )
+    st.divider()
 
+    left, right = st.columns([3, 2])
+    with left:
+        st.subheader(t["by_category"])
+        if data["category_breakdown"]:
+            chart = category_chart(data["category_breakdown"], lang, t)
+            st.altair_chart(chart, use_container_width=True)
+    with right:
+        st.subheader(" ")
+        rows = [
+            {t["category"]: cat_label(c["category"], lang),
+             t["amount"]: f"{fmt(c['amount'], lang)} €",
+             t["share"]: f"{int(c['share'] * 100)}%"}
+            for c in data["category_breakdown"]
+        ]
+        if rows:
+            st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
 
-    # Category breakdown
-    st.subheader(t["by_category"])
+    st.subheader(t["monthly"])
+    if data["monthly_balance"]:
+        st.altair_chart(monthly_chart(data["monthly_balance"], t), use_container_width=True)
 
-    for c in data["category_breakdown"]:
-        percent = int(c["share"] * 100)
-        st.markdown(
-            f"""
-            **{c['category'].capitalize()}**  
-            💶 {format_amount(c['amount'], lang_code)} € — **{percent}%**
-            """
-        )
-
-
-    # Monthly balance
-    st.subheader(t["monthly_balance"])
-
-    for m in data["monthly_balance"]:
-        st.markdown(
-            f"""
-            **{m['month']}**  
-            ➕ {t["month_income"]}: {format_amount(m['incomes'], lang_code)} €  
-            ➖ {t["month_expenses"]}: {format_amount(m['expenses'], lang_code)} €  
-            💰 {t["month_balance"]}: **{format_amount(m['balance'], lang_code)} €**
-            """
-        )
-    
-    # Anomalies + Recommendations
-    if not data.get("anomalies") and not data.get("recommendations"):
-        st.subheader(t["all_good"])
-        st.write(t["no_anomalies"])
+    anomalies = data.get("anomalies") or []
+    recommendations = data.get("recommendations") or []
+    if anomalies or recommendations:
+        col_a, col_r = st.columns(2)
+        with col_a:
+            if anomalies:
+                st.subheader(t["anomalies"])
+                for a in anomalies:
+                    st.warning(a)
+        with col_r:
+            if recommendations:
+                st.subheader(t["recommendations"])
+                for r in recommendations:
+                    st.info(r)
     else:
-        if data.get("anomalies"):
-            st.subheader(t["anomalies"])
-            for a in data["anomalies"]:
-                st.warning(a)
+        st.success(t["all_good"])
 
-        if data.get("recommendations"):
-            st.subheader(t["recommendations"])
-            for r in data["recommendations"]:
-                st.info(r)
-
-
-
-    # AI summary
     if data.get("ai_enabled") and data.get("ai_summary"):
         st.subheader(t["ai"])
         st.write(data["ai_summary"])
+
+
+# --------------------------------------------------------------------------- #
+# App
+# --------------------------------------------------------------------------- #
+st.set_page_config(page_title="Expense Optimizer", page_icon="💰", layout="wide")
+
+st.markdown(
+    """
+    <style>
+      #MainMenu, footer {visibility: hidden;}
+      .block-container {padding-top: 2.5rem; max-width: 1100px;}
+      [data-testid="stMetric"] {
+          background: #f8fafc; border: 1px solid #e2e8f0;
+          border-radius: 12px; padding: 14px 18px;
+      }
+      [data-testid="stMetricLabel"] {color: #64748b;}
+      h1 {font-weight: 800; letter-spacing: -0.02em;}
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+with st.sidebar:
+    st.header("⚙️ " + TEXTS["es"]["controls"] + " / " + TEXTS["en"]["controls"])
+    lang_label = st.radio("🌍 Idioma / Language", ["Español", "English"], horizontal=True)
+    lang = "es" if lang_label == "Español" else "en"
+    t = TEXTS[lang]
+
+    banks = fetch_banks(lang)
+    bank_name = st.selectbox("🏦 " + t["bank"], list(banks.keys()))
+    bank = banks[bank_name]
+
+    uploaded = st.file_uploader("📄 " + t["upload"], type=["csv", "xlsx"])
+
+st.title("💰 " + t["title"])
+st.caption(t["subtitle"])
+
+if not uploaded:
+    st.info(t["empty"])
+else:
+    with st.spinner(t["analyzing"]):
+        result = analyze_file(uploaded, lang, bank)
+    if result is None:
+        st.error(t["error"])
+    else:
+        render_results(result, lang, t)
