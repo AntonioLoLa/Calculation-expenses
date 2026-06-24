@@ -31,6 +31,34 @@ TEXTS = {
     },
 }
 
+#: Human-readable category names used inside the localized insight messages.
+CATEGORY_NAMES = {
+    "es": {
+        "rent": "alquiler", "groceries": "supermercado", "transport": "transporte",
+        "restaurants": "restaurantes", "subscriptions": "suscripciones", "utilities": "suministros",
+        "health": "salud", "shopping": "compras", "entertainment": "ocio",
+        "services": "servicios", "clothing": "ropa", "other": "otros",
+    },
+    "en": {
+        "rent": "rent", "groceries": "groceries", "transport": "transport",
+        "restaurants": "restaurants", "subscriptions": "subscriptions", "utilities": "utilities",
+        "health": "health", "shopping": "shopping", "entertainment": "entertainment",
+        "services": "services", "clothing": "clothing", "other": "other",
+    },
+}
+
+
+def _category_name(category: str, lang: str) -> str:
+    return CATEGORY_NAMES.get(lang, CATEGORY_NAMES["es"]).get(category, category)
+
+
+def _fmt_eur(amount: float, lang: str) -> str:
+    """Format an amount with locale-aware separators (matches the UI formatter)."""
+    text = f"{amount:,.2f}"
+    if lang == "es":
+        text = text.replace(",", "X").replace(".", ",").replace("X", ".")
+    return text
+
 
 def analyze(df: pd.DataFrame, lang: str = "es", bank: str = "caixabank") -> dict:
     """Turn a normalized transactions DataFrame into totals, breakdowns and insights."""
@@ -59,9 +87,9 @@ def analyze(df: pd.DataFrame, lang: str = "es", bank: str = "caixabank") -> dict
 
     category_breakdown = _category_breakdown(expenses, total_expenses)
     monthly_balance = _monthly_balance(incomes, expenses)
-    human_summary = _human_summary(category_breakdown, total_expenses, len(expenses), t)
-    anomalies = _anomalies(expenses, t)
-    recommendations = _recommendations(category_breakdown, total_expenses, t)
+    human_summary = _human_summary(category_breakdown, total_expenses, len(expenses), t, lang)
+    anomalies = _anomalies(expenses, t, lang)
+    recommendations = _recommendations(category_breakdown, total_expenses, t, lang)
 
     has_expenses = len(expenses) > 0
     avg_tx = round(float(expenses["amount_abs"].mean()), 2) if has_expenses else 0.0
@@ -126,35 +154,41 @@ def _monthly_balance(incomes: pd.DataFrame, expenses: pd.DataFrame) -> list[dict
     return result
 
 
-def _human_summary(breakdown: list[dict], total: float, tx_count: int, t: dict) -> dict:
+def _human_summary(breakdown: list[dict], total: float, tx_count: int, t: dict, lang: str) -> dict:
     main = breakdown[0] if breakdown else None
     return {
         "total_spent": round(total, 2),
         "transactions": tx_count,
         "main_category": main["category"] if main else None,
         "main_category_share": f"{int(main['share'] * 100)}%" if main else None,
-        "message": t["main_msg"].format(category=main["category"]) if main else t["no_data"],
+        "message": (
+            t["main_msg"].format(category=_category_name(main["category"], lang))
+            if main else t["no_data"]
+        ),
     }
 
 
-def _anomalies(expenses: pd.DataFrame, t: dict) -> list[str]:
+def _anomalies(expenses: pd.DataFrame, t: dict, lang: str) -> list[str]:
     if expenses.empty:
         return []
     threshold = expenses["amount_abs"].mean() * ANOMALY_FACTOR
     big = expenses[expenses["amount_abs"] > threshold]
     return [
-        t["anomaly"].format(amount=round(float(row["amount_abs"]), 2), category=row["category"])
+        t["anomaly"].format(
+            amount=_fmt_eur(float(row["amount_abs"]), lang),
+            category=_category_name(row["category"], lang),
+        )
         for _, row in big.iterrows()
     ]
 
 
-def _recommendations(breakdown: list[dict], total: float, t: dict) -> list[str]:
+def _recommendations(breakdown: list[dict], total: float, t: dict, lang: str) -> list[str]:
     if total <= 0 or not breakdown:
         return []
     top = breakdown[0]
     if top["share"] > CONCENTRATION_THRESHOLD:
         message = t["concentration"].format(
-            percent=int(top["share"] * 100), category=top["category"],
+            percent=int(top["share"] * 100), category=_category_name(top["category"], lang),
         )
         return [message]
     return []

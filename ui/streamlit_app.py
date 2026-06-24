@@ -160,58 +160,68 @@ def fmt(value: float | None, lang: str) -> str:
 # --------------------------------------------------------------------------- #
 CSS = """
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-  html, body, [class*="css"], .stApp { font-family: 'Inter', sans-serif; }
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap');
+
+  html, body, .stApp, [class*="css"], button, input, select, textarea,
+  p, span, div, label, li, td, th, h1, h2, h3, h4 {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+      -webkit-font-smoothing: antialiased;
+  }
+  .eo-name, .eo-kpi .val, .eo-eyebrow, .eo-logo, .eo-summary b, .eo-row .amt {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
+  }
+
   #MainMenu, footer, header, [data-testid="stSidebar"], [data-testid="collapsedControl"] { display: none !important; }
-  .stApp { background: #f5f6f8; }
-  .block-container { padding: 1.6rem 2rem 4rem; max-width: 1200px; }
+  .stApp { background: #f4f5f7; }
+  .block-container { padding: 2.4rem 2.6rem 5rem; max-width: 1240px; }
 
-  .eo-topbar { display:flex; align-items:center; justify-content:space-between; gap:16px;
-               background:#fff; border:1px solid #e7e9ee; border-radius:18px; padding:16px 22px; margin-bottom:18px; }
-  .eo-brand { display:flex; align-items:center; gap:13px; }
-  .eo-logo { width:42px; height:42px; border-radius:12px; background:#4f46e5; color:#fff;
-             display:flex; align-items:center; justify-content:center; font-weight:600; font-size:20px; }
-  .eo-name { font-size:20px; font-weight:600; color:#0f172a; letter-spacing:-0.4px; line-height:1.15; }
-  .eo-tag { font-size:13px; color:#64748b; margin-top:1px; }
+  .eo-brand { display:flex; align-items:center; gap:15px; }
+  .eo-logo { width:46px; height:46px; border-radius:13px; background:#4f46e5; color:#fff;
+             display:flex; align-items:center; justify-content:center; font-weight:600; font-size:21px; }
+  .eo-name { font-size:22px; font-weight:600; color:#0f172a; letter-spacing:-0.5px; line-height:1.2; }
+  .eo-tag { font-size:13.5px; color:#64748b; margin-top:4px; }
 
-  .eo-eyebrow { font-size:13px; font-weight:600; color:#0f172a; margin:0 0 14px; letter-spacing:-0.1px; }
+  .eo-eyebrow { font-size:13px; font-weight:600; color:#0f172a; margin:2px 0 20px; letter-spacing:0.01em; }
   .eo-eyebrow span { color:#94a3b8; font-weight:500; }
 
-  .eo-summary { background:#fff; border:1px solid #e7e9ee; border-left:4px solid #4f46e5;
-                border-radius:14px; padding:15px 20px; color:#334155; font-size:15px; line-height:1.5; }
+  .eo-summary { background:#fff; border:1px solid #e9ebf0; border-left:4px solid #4f46e5;
+                border-radius:14px; padding:20px 24px; color:#475569; font-size:15px; line-height:1.6; }
+  .eo-summary b { color:#0f172a; font-weight:600; }
 
-  .eo-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:14px; margin:18px 0 6px; }
-  .eo-kpi { background:#fff; border:1px solid #e7e9ee; border-radius:16px; padding:16px 18px; }
-  .eo-kpi .lab { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em; color:#94a3b8; }
-  .eo-kpi .val { font-size:23px; font-weight:600; color:#0f172a; margin-top:7px; letter-spacing:-0.6px; white-space:nowrap; }
-  .eo-kpi .val small { font-size:14px; font-weight:500; color:#94a3b8; margin-left:3px; }
-  .eo-kpi.up { box-shadow: inset 4px 0 0 #0e9f6e; }
-  .eo-kpi.down { box-shadow: inset 4px 0 0 #e02424; }
-  .eo-kpi.bal { box-shadow: inset 4px 0 0 #4f46e5; }
+  .eo-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:16px; margin:26px 0 10px; }
+  .eo-kpi { background:#fff; border:1px solid #e9ebf0; border-radius:16px; padding:20px 22px; }
+  .eo-kpi .lab { font-size:11.5px; font-weight:600; text-transform:uppercase; letter-spacing:0.06em; color:#94a3b8; }
+  .eo-kpi .val { font-size:25px; font-weight:600; color:#0f172a; margin-top:12px; letter-spacing:-0.7px;
+                 white-space:nowrap; font-feature-settings:'tnum'; }
+  .eo-kpi .val small { font-size:14px; font-weight:500; color:#aab2c0; margin-left:4px; letter-spacing:0; }
+  .eo-kpi.up { border-left:4px solid #0e9f6e; }
+  .eo-kpi.down { border-left:4px solid #e02424; }
+  .eo-kpi.bal { border-left:4px solid #4f46e5; }
   @media (max-width:1100px){ .eo-grid{ grid-template-columns:repeat(3,1fr); } }
 
-  .eo-cat { display:grid; grid-template-columns:1fr 1fr; gap:14px 32px; }
-  .eo-row .top { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:7px; }
-  .eo-row .name { font-size:14px; font-weight:500; color:#334155; }
-  .eo-row .amt { font-size:14px; font-weight:600; color:#0f172a; }
-  .eo-row .amt span { color:#94a3b8; font-weight:500; font-size:12px; margin-left:7px; }
-  .eo-row .track { height:8px; background:#eef0f3; border-radius:99px; overflow:hidden; }
+  .eo-cat { display:grid; grid-template-columns:1fr 1fr; gap:22px 48px; margin-top:6px; }
+  .eo-row .top { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; }
+  .eo-row .name { font-size:14px; font-weight:500; color:#475569; }
+  .eo-row .amt { font-size:14px; font-weight:600; color:#0f172a; font-feature-settings:'tnum'; }
+  .eo-row .amt span { color:#94a3b8; font-weight:500; font-size:12px; margin-left:8px; }
+  .eo-row .track { height:9px; background:#eef0f3; border-radius:99px; overflow:hidden; }
   .eo-row .fill { height:100%; background:#4f46e5; border-radius:99px; }
   @media (max-width:1100px){ .eo-cat{ grid-template-columns:1fr; } }
 
-  .eo-note { border:1px solid #eef0f3; border-radius:12px; padding:12px 14px; margin-bottom:10px;
-             font-size:14px; color:#334155; display:flex; gap:11px; align-items:flex-start; line-height:1.45; }
-  .eo-note .tag { font-size:11px; font-weight:600; padding:3px 9px; border-radius:7px; white-space:nowrap; margin-top:1px; }
+  .eo-note { border:1px solid #eef0f3; border-radius:12px; padding:14px 16px; margin-bottom:12px;
+             font-size:14px; color:#334155; display:flex; gap:12px; align-items:flex-start; line-height:1.5; }
+  .eo-note .tag { font-size:11px; font-weight:600; padding:4px 10px; border-radius:7px; white-space:nowrap; margin-top:1px; }
   .eo-note.warn .tag { background:#fef3c7; color:#92400e; }
   .eo-note.tip .tag { background:#eef2ff; color:#3730a3; }
-  .eo-ok { color:#475569; font-size:14px; padding:6px 2px; }
+  .eo-ok { color:#475569; font-size:14px; padding:8px 2px; }
 
-  div[data-testid="stFileUploaderDropzone"] { background:#fff; border:1.5px dashed #cbd0d8; border-radius:16px; padding:10px 18px; }
+  div[data-testid="stFileUploaderDropzone"] { background:#fff; border:1.5px dashed #cbd0d8; border-radius:14px; padding:14px 20px; }
   div[data-testid="stFileUploaderDropzone"]:hover { border-color:#4f46e5; background:#fafaff; }
   div[data-testid="stFileUploaderDropzone"] button { border-radius:10px !important; }
 
-  div[data-testid="stRadio"] label { font-size:13px; }
-  div[data-testid="stVerticalBlockBorderWrapper"] { background:#fff; border-radius:18px; }
+  div[data-testid="stRadio"] label { font-size:13.5px; }
+  div[data-testid="stVerticalBlockBorderWrapper"] { background:#fff; border-radius:18px; border-color:#e9ebf0 !important; }
+  div[data-testid="stVerticalBlockBorderWrapper"] > div { padding: 10px 8px; }
 </style>
 """
 
@@ -241,6 +251,10 @@ alt.themes.enable("eo")
 def eyebrow(text: str, sub: str = "") -> None:
     extra = f" <span>· {sub}</span>" if sub else ""
     st.markdown(f'<div class="eo-eyebrow">{text}{extra}</div>', unsafe_allow_html=True)
+
+
+def spacer(px: int = 24) -> None:
+    st.markdown(f'<div style="height:{px}px"></div>', unsafe_allow_html=True)
 
 
 def kpi_grid(totals: dict, tx: int) -> None:
@@ -329,8 +343,8 @@ def render_results(data: dict) -> None:
     st.markdown(f'<div class="eo-summary">{summary}</div>', unsafe_allow_html=True)
     kpi_grid(totals, hs["transactions"])
 
-    st.write("")
-    left, right = st.columns([7, 5], gap="medium")
+    spacer(26)
+    left, right = st.columns([7, 5], gap="large")
     with left:
         with st.container(border=True):
             eyebrow(t["monthly"])
@@ -342,13 +356,13 @@ def render_results(data: dict) -> None:
             notes(data.get("anomalies") or [], data.get("recommendations") or [])
 
     if data["category_breakdown"]:
-        st.write("")
+        spacer(26)
         with st.container(border=True):
             eyebrow(t["by_category"])
             category_panel(data["category_breakdown"])
 
     if data.get("ai_enabled") and data.get("ai_summary"):
-        st.write("")
+        spacer(26)
         with st.container(border=True):
             eyebrow(t["ai"])
             st.write(data["ai_summary"])
@@ -374,14 +388,15 @@ with head_l:
         unsafe_allow_html=True,
     )
 
-ctrl_l, ctrl_r = st.columns([4, 8], gap="medium")
+spacer(18)
+ctrl_l, ctrl_r = st.columns([4, 8], gap="large")
 with ctrl_l:
     banks = fetch_banks(lang)
     bank = banks[st.selectbox(t["bank"], list(banks.keys()), label_visibility="collapsed")]
 with ctrl_r:
     uploaded = st.file_uploader(t["upload"], type=["csv", "xlsx"], label_visibility="collapsed")
 
-st.write("")
+spacer(22)
 
 if not uploaded:
     st.markdown(
