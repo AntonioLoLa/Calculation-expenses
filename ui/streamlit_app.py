@@ -32,10 +32,9 @@ def resolve_api_base() -> str:
     if env.endswith("/analyze"):
         env = env[: -len("/analyze")]
 
-    candidates = [c for c in (env, "http://api:8000", "http://localhost:8000") if c]
-    seen, ordered = set(), []
-    for url in candidates:
-        if url not in seen:
+    ordered, seen = [], set()
+    for url in (env, "http://api:8000", "http://localhost:8000"):
+        if url and url not in seen:
             seen.add(url)
             ordered.append(url)
 
@@ -63,7 +62,7 @@ def fetch_banks(lang: str) -> dict[str, str]:
 
 
 def analyze_file(file, lang: str, bank: str) -> tuple[dict | None, str | None]:
-    """Return (data, error_message). The error distinguishes connectivity from rejection."""
+    """Return (data, error). The error distinguishes connectivity from rejection."""
     try:
         resp = requests.post(
             f"{API_BASE}/analyze",
@@ -86,64 +85,44 @@ def analyze_file(file, lang: str, bank: str) -> tuple[dict | None, str | None]:
 # --------------------------------------------------------------------------- #
 TEXTS = {
     "es": {
-        "title": "Expense Optimizer",
         "subtitle": "Convierte tu extracto bancario en información clara sobre tus gastos.",
-        "settings": "Ajustes",
-        "language": "Idioma",
         "bank": "Banco",
-        "upload": "Extracto bancario",
-        "upload_help": "Archivo CSV o XLSX. Puedes probar con data/expenses_sample.csv.",
+        "upload": "Arrastra tu extracto o haz clic para subirlo · CSV o XLSX",
         "empty_title": "Sube un extracto para empezar",
-        "empty_body": "Selecciona tu banco en el panel lateral y sube un archivo CSV o XLSX.",
+        "empty_body": "Elige tu banco arriba y sube un archivo CSV o XLSX para ver el análisis.",
         "analyzing": "Analizando tus gastos…",
         "err_connection": "No se puede conectar con la API en {base}. Asegúrate de que el backend está en marcha.",
         "err_format": "La API no pudo procesar el archivo: {detail}",
-        "overview": "Resumen",
-        "expenses": "Gastos",
-        "incomes": "Ingresos",
-        "balance": "Balance",
-        "avg": "Gasto medio",
-        "median": "Gasto mediano",
-        "tx": "Movimientos",
+        "expenses": "Gastos", "incomes": "Ingresos", "balance": "Balance",
+        "avg": "Gasto medio", "median": "Gasto mediano", "tx": "Movimientos",
         "by_category": "Distribución por categoría",
         "monthly": "Evolución mensual",
+        "insights": "A revisar y recomendaciones",
         "month": "Mes",
-        "amount": "Importe",
-        "anomalies": "Gastos a revisar",
-        "recommendations": "Recomendaciones",
+        "anomaly_tag": "A revisar", "rec_tag": "Recomendación",
         "all_good": "Todo bajo control. No se detectaron gastos fuera de lo habitual.",
         "ai": "Análisis con IA",
-        "summary": "Has gastado {total} € en {tx} movimientos. {msg}",
+        "summary": "Has gastado <b>{total} €</b> en <b>{tx}</b> movimientos. {msg}",
     },
     "en": {
-        "title": "Expense Optimizer",
         "subtitle": "Turn your bank statement into clear insight about your spending.",
-        "settings": "Settings",
-        "language": "Language",
         "bank": "Bank",
-        "upload": "Bank statement",
-        "upload_help": "CSV or XLSX file. You can try data/expenses_sample.csv.",
+        "upload": "Drag your statement or click to upload · CSV or XLSX",
         "empty_title": "Upload a statement to get started",
-        "empty_body": "Pick your bank in the sidebar and upload a CSV or XLSX file.",
+        "empty_body": "Pick your bank above and upload a CSV or XLSX file to see the analysis.",
         "analyzing": "Analyzing your spending…",
         "err_connection": "Cannot reach the API at {base}. Make sure the backend is running.",
         "err_format": "The API could not process the file: {detail}",
-        "overview": "Overview",
-        "expenses": "Expenses",
-        "incomes": "Income",
-        "balance": "Balance",
-        "avg": "Avg. expense",
-        "median": "Median expense",
-        "tx": "Transactions",
+        "expenses": "Expenses", "incomes": "Income", "balance": "Balance",
+        "avg": "Avg. expense", "median": "Median expense", "tx": "Transactions",
         "by_category": "Spending by category",
         "monthly": "Monthly evolution",
+        "insights": "Review and recommendations",
         "month": "Month",
-        "amount": "Amount",
-        "anomalies": "Expenses to review",
-        "recommendations": "Recommendations",
+        "anomaly_tag": "Review", "rec_tag": "Tip",
         "all_good": "All under control. No unusual expenses detected.",
         "ai": "AI analysis",
-        "summary": "You spent {total} € across {tx} transactions. {msg}",
+        "summary": "You spent <b>{total} €</b> across <b>{tx}</b> transactions. {msg}",
     },
 }
 
@@ -179,58 +158,62 @@ def fmt(value: float | None, lang: str) -> str:
 # --------------------------------------------------------------------------- #
 # Styling
 # --------------------------------------------------------------------------- #
-def inject_css() -> None:
-    st.markdown(
-        """
-        <style>
-          @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
-          html, body, [class*="css"], .stMarkdown, .stApp { font-family: 'Inter', sans-serif; }
-          #MainMenu, footer, header { visibility: hidden; }
-          .stApp { background: #ffffff; }
-          .block-container { padding-top: 2rem; padding-bottom: 4rem; max-width: 1060px; }
-          [data-testid="stSidebar"] { background: #f8fafc; border-right: 1px solid #e7e9ee; }
-          [data-testid="stSidebar"] .block-container { padding-top: 1.5rem; }
+CSS = """
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+  html, body, [class*="css"], .stApp { font-family: 'Inter', sans-serif; }
+  #MainMenu, footer, header, [data-testid="stSidebar"], [data-testid="collapsedControl"] { display: none !important; }
+  .stApp { background: #f5f6f8; }
+  .block-container { padding: 1.6rem 2rem 4rem; max-width: 1200px; }
 
-          .eo-brand { display:flex; align-items:center; gap:12px; margin-bottom:2px; }
-          .eo-logo { width:38px; height:38px; border-radius:10px; background:#4f46e5;
-                     display:flex; align-items:center; justify-content:center; color:#fff;
-                     font-weight:600; font-size:18px; letter-spacing:-0.5px; }
-          .eo-title { font-size:26px; font-weight:600; color:#0f172a; letter-spacing:-0.5px; line-height:1.1; }
-          .eo-sub { color:#64748b; font-size:15px; margin:6px 0 0; }
+  .eo-topbar { display:flex; align-items:center; justify-content:space-between; gap:16px;
+               background:#fff; border:1px solid #e7e9ee; border-radius:18px; padding:16px 22px; margin-bottom:18px; }
+  .eo-brand { display:flex; align-items:center; gap:13px; }
+  .eo-logo { width:42px; height:42px; border-radius:12px; background:#4f46e5; color:#fff;
+             display:flex; align-items:center; justify-content:center; font-weight:600; font-size:20px; }
+  .eo-name { font-size:20px; font-weight:600; color:#0f172a; letter-spacing:-0.4px; line-height:1.15; }
+  .eo-tag { font-size:13px; color:#64748b; margin-top:1px; }
 
-          .eo-eyebrow { text-transform:uppercase; letter-spacing:0.08em; font-size:12px;
-                        font-weight:600; color:#94a3b8; margin:30px 0 12px; }
+  .eo-eyebrow { font-size:13px; font-weight:600; color:#0f172a; margin:0 0 14px; letter-spacing:-0.1px; }
+  .eo-eyebrow span { color:#94a3b8; font-weight:500; }
 
-          .eo-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; }
-          .eo-card { background:#fff; border:1px solid #e7e9ee; border-radius:14px; padding:16px 18px; }
-          .eo-card .lab { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.05em; color:#94a3b8; }
-          .eo-card .val { font-size:24px; font-weight:600; color:#0f172a; margin-top:6px; letter-spacing:-0.5px; }
-          .eo-card .val small { font-size:15px; font-weight:500; color:#94a3b8; margin-left:2px; }
-          .eo-card.accent { border-top:3px solid var(--ac); }
+  .eo-summary { background:#fff; border:1px solid #e7e9ee; border-left:4px solid #4f46e5;
+                border-radius:14px; padding:15px 20px; color:#334155; font-size:15px; line-height:1.5; }
 
-          .eo-summary { background:#eef2ff; border:1px solid #e0e7ff; border-radius:14px;
-                        padding:16px 20px; color:#3730a3; font-size:16px; line-height:1.5; }
+  .eo-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:14px; margin:18px 0 6px; }
+  .eo-kpi { background:#fff; border:1px solid #e7e9ee; border-radius:16px; padding:16px 18px; }
+  .eo-kpi .lab { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em; color:#94a3b8; }
+  .eo-kpi .val { font-size:23px; font-weight:600; color:#0f172a; margin-top:7px; letter-spacing:-0.6px; white-space:nowrap; }
+  .eo-kpi .val small { font-size:14px; font-weight:500; color:#94a3b8; margin-left:3px; }
+  .eo-kpi.up { box-shadow: inset 4px 0 0 #0e9f6e; }
+  .eo-kpi.down { box-shadow: inset 4px 0 0 #e02424; }
+  .eo-kpi.bal { box-shadow: inset 4px 0 0 #4f46e5; }
+  @media (max-width:1100px){ .eo-grid{ grid-template-columns:repeat(3,1fr); } }
 
-          .eo-cat { display:flex; flex-direction:column; gap:14px; }
-          .eo-cat .row .top { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px; }
-          .eo-cat .row .name { font-size:14px; font-weight:500; color:#0f172a; }
-          .eo-cat .row .amt { font-size:14px; font-weight:600; color:#0f172a; }
-          .eo-cat .row .amt span { color:#94a3b8; font-weight:500; font-size:12px; margin-left:6px; }
-          .eo-cat .track { height:8px; background:#f1f5f9; border-radius:99px; overflow:hidden; }
-          .eo-cat .fill { height:100%; background:#4f46e5; border-radius:99px; }
+  .eo-cat { display:grid; grid-template-columns:1fr 1fr; gap:14px 32px; }
+  .eo-row .top { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:7px; }
+  .eo-row .name { font-size:14px; font-weight:500; color:#334155; }
+  .eo-row .amt { font-size:14px; font-weight:600; color:#0f172a; }
+  .eo-row .amt span { color:#94a3b8; font-weight:500; font-size:12px; margin-left:7px; }
+  .eo-row .track { height:8px; background:#eef0f3; border-radius:99px; overflow:hidden; }
+  .eo-row .fill { height:100%; background:#4f46e5; border-radius:99px; }
+  @media (max-width:1100px){ .eo-cat{ grid-template-columns:1fr; } }
 
-          .eo-note { border:1px solid #e7e9ee; border-radius:12px; padding:12px 16px; margin-bottom:10px;
-                     font-size:14px; color:#334155; display:flex; gap:10px; align-items:flex-start; }
-          .eo-note .tag { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em;
-                          padding:2px 8px; border-radius:6px; white-space:nowrap; }
-          .eo-note.warn .tag { background:#fef3c7; color:#92400e; }
-          .eo-note.tip .tag { background:#eef2ff; color:#3730a3; }
-          .eo-ok { background:#ecfdf5; border:1px solid #d1fae5; border-radius:12px;
-                   padding:14px 18px; color:#065f46; font-size:14px; }
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
+  .eo-note { border:1px solid #eef0f3; border-radius:12px; padding:12px 14px; margin-bottom:10px;
+             font-size:14px; color:#334155; display:flex; gap:11px; align-items:flex-start; line-height:1.45; }
+  .eo-note .tag { font-size:11px; font-weight:600; padding:3px 9px; border-radius:7px; white-space:nowrap; margin-top:1px; }
+  .eo-note.warn .tag { background:#fef3c7; color:#92400e; }
+  .eo-note.tip .tag { background:#eef2ff; color:#3730a3; }
+  .eo-ok { color:#475569; font-size:14px; padding:6px 2px; }
+
+  div[data-testid="stFileUploaderDropzone"] { background:#fff; border:1.5px dashed #cbd0d8; border-radius:16px; padding:10px 18px; }
+  div[data-testid="stFileUploaderDropzone"]:hover { border-color:#4f46e5; background:#fafaff; }
+  div[data-testid="stFileUploaderDropzone"] button { border-radius:10px !important; }
+
+  div[data-testid="stRadio"] label { font-size:13px; }
+  div[data-testid="stVerticalBlockBorderWrapper"] { background:#fff; border-radius:18px; }
+</style>
+"""
 
 
 def _altair_theme():
@@ -242,8 +225,8 @@ def _altair_theme():
                 "labelColor": MUTED, "titleColor": MUTED, "labelFontSize": 12,
                 "domainColor": LINE, "tickColor": LINE, "grid": False, "titleFontWeight": 500,
             },
-            "axisY": {"gridColor": "#f1f5f9", "grid": True},
-            "legend": {"labelColor": "#475569", "titleColor": "#475569", "labelFontSize": 12, "symbolType": "square"},
+            "axisY": {"gridColor": "#eef0f3", "grid": True, "title": None},
+            "legend": {"labelColor": "#475569", "titleColor": "#475569", "labelFontSize": 12, "symbolType": "circle"},
         }
     }
 
@@ -255,35 +238,24 @@ alt.themes.enable("eo")
 # --------------------------------------------------------------------------- #
 # Components
 # --------------------------------------------------------------------------- #
-def header() -> None:
-    st.markdown(
-        f"""
-        <div class="eo-brand">
-          <div class="eo-logo">€</div>
-          <div class="eo-title">{t['title']}</div>
-        </div>
-        <p class="eo-sub">{t['subtitle']}</p>
-        """,
-        unsafe_allow_html=True,
-    )
+def eyebrow(text: str, sub: str = "") -> None:
+    extra = f" <span>· {sub}</span>" if sub else ""
+    st.markdown(f'<div class="eo-eyebrow">{text}{extra}</div>', unsafe_allow_html=True)
 
 
 def kpi_grid(totals: dict, tx: int) -> None:
     cards = [
-        (t["expenses"], f"{fmt(totals['total_spend'], lang)}<small>€</small>", EXPENSE),
-        (t["incomes"], f"{fmt(totals['total_incomes'], lang)}<small>€</small>", INCOME),
-        (t["balance"], f"{fmt(totals['balance'], lang)}<small>€</small>", PRIMARY),
-        (t["avg"], f"{fmt(totals['avg_transaction'], lang)}<small>€</small>", None),
-        (t["median"], f"{fmt(totals['median_transaction'], lang)}<small>€</small>", None),
-        (t["tx"], str(tx), None),
+        ("down", t["expenses"], f"{fmt(totals['total_spend'], lang)}<small>€</small>"),
+        ("up", t["incomes"], f"{fmt(totals['total_incomes'], lang)}<small>€</small>"),
+        ("bal", t["balance"], f"{fmt(totals['balance'], lang)}<small>€</small>"),
+        ("", t["avg"], f"{fmt(totals['avg_transaction'], lang)}<small>€</small>"),
+        ("", t["median"], f"{fmt(totals['median_transaction'], lang)}<small>€</small>"),
+        ("", t["tx"], str(tx)),
     ]
     html = '<div class="eo-grid">'
-    for label, value, accent in cards:
-        cls = "eo-card accent" if accent else "eo-card"
-        style = f'style="--ac:{accent}"' if accent else ""
-        html += f'<div class="{cls}" {style}><div class="lab">{label}</div><div class="val">{value}</div></div>'
-    html += "</div>"
-    st.markdown(html, unsafe_allow_html=True)
+    for cls, label, value in cards:
+        html += f'<div class="eo-kpi {cls}"><div class="lab">{label}</div><div class="val">{value}</div></div>'
+    st.markdown(html + "</div>", unsafe_allow_html=True)
 
 
 def category_panel(breakdown: list[dict]) -> None:
@@ -291,32 +263,12 @@ def category_panel(breakdown: list[dict]) -> None:
     for c in breakdown:
         pct = c["share"] * 100
         rows += (
-            f'<div class="row"><div class="top">'
+            f'<div class="eo-row"><div class="top">'
             f'<span class="name">{cat_label(c["category"], lang)}</span>'
             f'<span class="amt">{fmt(c["amount"], lang)} €<span>{pct:.0f}%</span></span></div>'
-            f'<div class="track"><div class="fill" style="width:{max(pct, 1):.0f}%"></div></div></div>'
+            f'<div class="track"><div class="fill" style="width:{max(pct, 1.5):.1f}%"></div></div></div>'
         )
     st.markdown(f'<div class="eo-cat">{rows}</div>', unsafe_allow_html=True)
-
-
-def category_chart(breakdown: list[dict]) -> alt.Chart:
-    df = pd.DataFrame(breakdown)
-    df["label"] = df["category"].map(lambda c: cat_label(c, lang))
-    df["pct"] = (df["share"] * 100).round(1)
-    return (
-        alt.Chart(df)
-        .mark_bar(cornerRadiusEnd=5, color=PRIMARY, size=20)
-        .encode(
-            x=alt.X("amount:Q", title="€", axis=alt.Axis(format="~s")),
-            y=alt.Y("label:N", sort="-x", title=None),
-            tooltip=[
-                alt.Tooltip("label:N", title=t["amount"]),
-                alt.Tooltip("amount:Q", title="€", format=",.2f"),
-                alt.Tooltip("pct:Q", title="%", format=".1f"),
-            ],
-        )
-        .properties(height=max(200, 34 * len(df)))
-    )
 
 
 def monthly_chart(monthly: list[dict]) -> alt.LayerChart:
@@ -327,15 +279,15 @@ def monthly_chart(monthly: list[dict]) -> alt.LayerChart:
 
     bars = (
         alt.Chart(long)
-        .mark_bar(cornerRadiusEnd=4, size=22)
+        .mark_bar(cornerRadius=3)
         .encode(
-            x=alt.X("month:N", title=None),
+            x=alt.X("month:N", title=None, axis=alt.Axis(labelAngle=0)),
             xOffset="type:N",
-            y=alt.Y("value:Q", title="€", axis=alt.Axis(format="~s")),
+            y=alt.Y("value:Q", title=None, axis=alt.Axis(format="~s")),
             color=alt.Color(
                 "type:N", title=None,
                 scale=alt.Scale(domain=[t["incomes"], t["expenses"]], range=[INCOME, EXPENSE]),
-                legend=alt.Legend(orient="top", direction="horizontal"),
+                legend=alt.Legend(orient="top", direction="horizontal", offset=4),
             ),
             tooltip=[
                 alt.Tooltip("month:N", title=t["month"]),
@@ -346,17 +298,16 @@ def monthly_chart(monthly: list[dict]) -> alt.LayerChart:
     )
     line = (
         alt.Chart(df)
-        .mark_line(point=alt.OverlayMarkDef(filled=True, size=55, color=PRIMARY), color=PRIMARY, strokeWidth=2)
+        .mark_line(point=alt.OverlayMarkDef(filled=True, size=45, color=PRIMARY), color=PRIMARY, strokeWidth=2)
         .encode(
-            x="month:N",
-            y="balance:Q",
+            x="month:N", y="balance:Q",
             tooltip=[
                 alt.Tooltip("month:N", title=t["month"]),
                 alt.Tooltip("balance:Q", title=t["balance"], format=",.2f"),
             ],
         )
     )
-    return (bars + line).properties(height=340)
+    return (bars + line).properties(height=300).configure_legend(labelFontSize=12)
 
 
 def notes(anomalies: list[str], recommendations: list[str]) -> None:
@@ -364,62 +315,77 @@ def notes(anomalies: list[str], recommendations: list[str]) -> None:
         st.markdown(f'<div class="eo-ok">{t["all_good"]}</div>', unsafe_allow_html=True)
         return
     html = ""
-    for a in anomalies:
-        html += f'<div class="eo-note warn"><span class="tag">{t["anomalies"]}</span><span>{a}</span></div>'
+    for a in anomalies[:6]:
+        html += f'<div class="eo-note warn"><span class="tag">{t["anomaly_tag"]}</span><span>{a}</span></div>'
     for r in recommendations:
-        html += f'<div class="eo-note tip"><span class="tag">{t["recommendations"]}</span><span>{r}</span></div>'
+        html += f'<div class="eo-note tip"><span class="tag">{t["rec_tag"]}</span><span>{r}</span></div>'
     st.markdown(html, unsafe_allow_html=True)
 
 
 def render_results(data: dict) -> None:
-    totals = data["totals"]
-    hs = data["human_summary"]
+    totals, hs = data["totals"], data["human_summary"]
 
     summary = t["summary"].format(total=fmt(hs["total_spent"], lang), tx=hs["transactions"], msg=hs["message"])
     st.markdown(f'<div class="eo-summary">{summary}</div>', unsafe_allow_html=True)
-
-    st.markdown(f'<div class="eo-eyebrow">{t["overview"]}</div>', unsafe_allow_html=True)
     kpi_grid(totals, hs["transactions"])
 
+    st.write("")
+    left, right = st.columns([7, 5], gap="medium")
+    with left:
+        with st.container(border=True):
+            eyebrow(t["monthly"])
+            if data["monthly_balance"]:
+                st.altair_chart(monthly_chart(data["monthly_balance"]), use_container_width=True)
+    with right:
+        with st.container(border=True):
+            eyebrow(t["insights"])
+            notes(data.get("anomalies") or [], data.get("recommendations") or [])
+
     if data["category_breakdown"]:
-        st.markdown(f'<div class="eo-eyebrow">{t["by_category"]}</div>', unsafe_allow_html=True)
-        left, right = st.columns([3, 2], gap="large")
-        with left:
-            st.altair_chart(category_chart(data["category_breakdown"]), use_container_width=True)
-        with right:
+        st.write("")
+        with st.container(border=True):
+            eyebrow(t["by_category"])
             category_panel(data["category_breakdown"])
 
-    if data["monthly_balance"]:
-        st.markdown(f'<div class="eo-eyebrow">{t["monthly"]}</div>', unsafe_allow_html=True)
-        st.altair_chart(monthly_chart(data["monthly_balance"]), use_container_width=True)
-
-    st.markdown(f'<div class="eo-eyebrow">{t["anomalies"]} · {t["recommendations"]}</div>', unsafe_allow_html=True)
-    notes(data.get("anomalies") or [], data.get("recommendations") or [])
-
     if data.get("ai_enabled") and data.get("ai_summary"):
-        st.markdown(f'<div class="eo-eyebrow">{t["ai"]}</div>', unsafe_allow_html=True)
-        st.write(data["ai_summary"])
+        st.write("")
+        with st.container(border=True):
+            eyebrow(t["ai"])
+            st.write(data["ai_summary"])
 
 
 # --------------------------------------------------------------------------- #
 # App
 # --------------------------------------------------------------------------- #
 st.set_page_config(page_title="Expense Optimizer", page_icon="€", layout="wide")
-inject_css()
+st.markdown(CSS, unsafe_allow_html=True)
 
-with st.sidebar:
-    lang = "es" if st.radio("Idioma · Language", ["Español", "English"]) == "Español" else "en"
-    t = TEXTS[lang]
-    st.markdown(f"#### {t['settings']}")
+head_l, head_r = st.columns([6, 4], gap="medium")
+with head_r:
+    lang = "es" if st.radio("lang", ["Español", "English"], horizontal=True, label_visibility="collapsed") == "Español" else "en"
+t = TEXTS[lang]
+
+with head_l:
+    st.markdown(
+        f"""<div class="eo-brand">
+              <div class="eo-logo">€</div>
+              <div><div class="eo-name">Expense Optimizer</div><div class="eo-tag">{t['subtitle']}</div></div>
+            </div>""",
+        unsafe_allow_html=True,
+    )
+
+ctrl_l, ctrl_r = st.columns([4, 8], gap="medium")
+with ctrl_l:
     banks = fetch_banks(lang)
-    bank = banks[st.selectbox(t["bank"], list(banks.keys()))]
-    uploaded = st.file_uploader(t["upload"], type=["csv", "xlsx"], help=t["upload_help"])
+    bank = banks[st.selectbox(t["bank"], list(banks.keys()), label_visibility="collapsed")]
+with ctrl_r:
+    uploaded = st.file_uploader(t["upload"], type=["csv", "xlsx"], label_visibility="collapsed")
 
-header()
+st.write("")
 
 if not uploaded:
     st.markdown(
-        f'<div class="eo-summary" style="margin-top:28px"><strong>{t["empty_title"]}</strong><br>{t["empty_body"]}</div>',
+        f'<div class="eo-summary"><b>{t["empty_title"]}</b><br>{t["empty_body"]}</div>',
         unsafe_allow_html=True,
     )
 else:

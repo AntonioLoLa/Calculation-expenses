@@ -13,3 +13,5 @@ venv/
 .vscode/
 .DS_Store
 .claude/settings.local.json
+_shots/
+_tmp*
