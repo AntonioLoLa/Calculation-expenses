@@ -93,13 +93,18 @@ TEXTS = {
         "analyzing": "Analizando tus gastos…",
         "err_connection": "No se puede conectar con la API en {base}. Asegúrate de que el backend está en marcha.",
         "err_format": "La API no pudo procesar el archivo: {detail}",
-        "expenses": "Gastos", "incomes": "Ingresos", "balance": "Balance",
-        "avg": "Gasto medio", "median": "Gasto mediano", "tx": "Movimientos",
+        "expenses": "Gastos",
+        "incomes": "Ingresos",
+        "balance": "Balance",
+        "avg": "Gasto medio",
+        "median": "Gasto mediano",
+        "tx": "Movimientos",
         "by_category": "Distribución por categoría",
         "monthly": "Evolución mensual",
         "insights": "A revisar y recomendaciones",
         "month": "Mes",
-        "anomaly_tag": "A revisar", "rec_tag": "Recomendación",
+        "anomaly_tag": "A revisar",
+        "rec_tag": "Recomendación",
         "all_good": "Todo bajo control. No se detectaron gastos fuera de lo habitual.",
         "ai": "Análisis con IA",
         "summary": "Has gastado <b>{total} €</b> en <b>{tx}</b> movimientos. {msg}",
@@ -113,13 +118,18 @@ TEXTS = {
         "analyzing": "Analyzing your spending…",
         "err_connection": "Cannot reach the API at {base}. Make sure the backend is running.",
         "err_format": "The API could not process the file: {detail}",
-        "expenses": "Expenses", "incomes": "Income", "balance": "Balance",
-        "avg": "Avg. expense", "median": "Median expense", "tx": "Transactions",
+        "expenses": "Expenses",
+        "incomes": "Income",
+        "balance": "Balance",
+        "avg": "Avg. expense",
+        "median": "Median expense",
+        "tx": "Transactions",
         "by_category": "Spending by category",
         "monthly": "Monthly evolution",
         "insights": "Review and recommendations",
         "month": "Month",
-        "anomaly_tag": "Review", "rec_tag": "Tip",
+        "anomaly_tag": "Review",
+        "rec_tag": "Tip",
         "all_good": "All under control. No unusual expenses detected.",
         "ai": "AI analysis",
         "summary": "You spent <b>{total} €</b> across <b>{tx}</b> transactions. {msg}",
@@ -128,16 +138,32 @@ TEXTS = {
 
 CATEGORY_LABELS = {
     "es": {
-        "rent": "Alquiler", "groceries": "Supermercado", "transport": "Transporte",
-        "restaurants": "Restaurantes", "subscriptions": "Suscripciones", "utilities": "Suministros",
-        "health": "Salud", "shopping": "Compras", "entertainment": "Ocio",
-        "services": "Servicios", "clothing": "Ropa", "other": "Otros",
+        "rent": "Alquiler",
+        "groceries": "Supermercado",
+        "transport": "Transporte",
+        "restaurants": "Restaurantes",
+        "subscriptions": "Suscripciones",
+        "utilities": "Suministros",
+        "health": "Salud",
+        "shopping": "Compras",
+        "entertainment": "Ocio",
+        "services": "Servicios",
+        "clothing": "Ropa",
+        "other": "Otros",
     },
     "en": {
-        "rent": "Rent", "groceries": "Groceries", "transport": "Transport",
-        "restaurants": "Restaurants", "subscriptions": "Subscriptions", "utilities": "Utilities",
-        "health": "Health", "shopping": "Shopping", "entertainment": "Entertainment",
-        "services": "Services", "clothing": "Clothing", "other": "Other",
+        "rent": "Rent",
+        "groceries": "Groceries",
+        "transport": "Transport",
+        "restaurants": "Restaurants",
+        "subscriptions": "Subscriptions",
+        "utilities": "Utilities",
+        "health": "Health",
+        "shopping": "Shopping",
+        "entertainment": "Entertainment",
+        "services": "Services",
+        "clothing": "Clothing",
+        "other": "Other",
     },
 }
 
@@ -232,11 +258,21 @@ def _altair_theme():
             "view": {"stroke": "transparent"},
             "font": "Inter",
             "axis": {
-                "labelColor": MUTED, "titleColor": MUTED, "labelFontSize": 12,
-                "domainColor": LINE, "tickColor": LINE, "grid": False, "titleFontWeight": 500,
+                "labelColor": MUTED,
+                "titleColor": MUTED,
+                "labelFontSize": 12,
+                "domainColor": LINE,
+                "tickColor": LINE,
+                "grid": False,
+                "titleFontWeight": 500,
             },
             "axisY": {"gridColor": "#eef0f3", "grid": True, "title": None},
-            "legend": {"labelColor": "#475569", "titleColor": "#475569", "labelFontSize": 12, "symbolType": "circle"},
+            "legend": {
+                "labelColor": "#475569",
+                "titleColor": "#475569",
+                "labelFontSize": 12,
+                "symbolType": "circle",
+            },
         }
     }
 
@@ -288,7 +324,10 @@ def category_panel(breakdown: list[dict]) -> None:
 def monthly_chart(monthly: list[dict]) -> alt.LayerChart:
     df = pd.DataFrame(monthly)
     long = df.melt(
-        id_vars="month", value_vars=["incomes", "expenses"], var_name="type", value_name="value",
+        id_vars="month",
+        value_vars=["incomes", "expenses"],
+        var_name="type",
+        value_name="value",
     ).replace({"incomes": t["incomes"], "expenses": t["expenses"]})
 
     bars = (
@@ -299,7 +338,8 @@ def monthly_chart(monthly: list[dict]) -> alt.LayerChart:
             xOffset="type:N",
             y=alt.Y("value:Q", title=None, axis=alt.Axis(format="~s")),
             color=alt.Color(
-                "type:N", title=None,
+                "type:N",
+                title=None,
                 scale=alt.Scale(domain=[t["incomes"], t["expenses"]], range=[INCOME, EXPENSE]),
                 legend=alt.Legend(orient="top", direction="horizontal", offset=4),
             ),
@@ -312,9 +352,14 @@ def monthly_chart(monthly: list[dict]) -> alt.LayerChart:
     )
     line = (
         alt.Chart(df)
-        .mark_line(point=alt.OverlayMarkDef(filled=True, size=45, color=PRIMARY), color=PRIMARY, strokeWidth=2)
+        .mark_line(
+            point=alt.OverlayMarkDef(filled=True, size=45, color=PRIMARY),
+            color=PRIMARY,
+            strokeWidth=2,
+        )
         .encode(
-            x="month:N", y="balance:Q",
+            x="month:N",
+            y="balance:Q",
             tooltip=[
                 alt.Tooltip("month:N", title=t["month"]),
                 alt.Tooltip("balance:Q", title=t["balance"], format=",.2f"),
@@ -339,7 +384,9 @@ def notes(anomalies: list[str], recommendations: list[str]) -> None:
 def render_results(data: dict) -> None:
     totals, hs = data["totals"], data["human_summary"]
 
-    summary = t["summary"].format(total=fmt(hs["total_spent"], lang), tx=hs["transactions"], msg=hs["message"])
+    summary = t["summary"].format(
+        total=fmt(hs["total_spent"], lang), tx=hs["transactions"], msg=hs["message"]
+    )
     st.markdown(f'<div class="eo-summary">{summary}</div>', unsafe_allow_html=True)
     kpi_grid(totals, hs["transactions"])
 
@@ -376,7 +423,12 @@ st.markdown(CSS, unsafe_allow_html=True)
 
 head_l, head_r = st.columns([6, 4], gap="medium")
 with head_r:
-    lang = "es" if st.radio("lang", ["Español", "English"], horizontal=True, label_visibility="collapsed") == "Español" else "en"
+    lang = (
+        "es"
+        if st.radio("lang", ["Español", "English"], horizontal=True, label_visibility="collapsed")
+        == "Español"
+        else "en"
+    )
 t = TEXTS[lang]
 
 with head_l:

@@ -5,11 +5,13 @@ from app.services.parser.factory import parse_file
 
 
 def _frame():
-    return pd.DataFrame({
-        "date": pd.to_datetime(["2025-03-01", "2025-03-02", "2025-03-25", "2025-04-10"]),
-        "amount": [-720.0, -60.0, 1850.0, -40.0],
-        "description": ["ALQUILER PISO", "MERCADONA", "NOMINA TRF", "MERCADONA"],
-    })
+    return pd.DataFrame(
+        {
+            "date": pd.to_datetime(["2025-03-01", "2025-03-02", "2025-03-25", "2025-04-10"]),
+            "amount": [-720.0, -60.0, 1850.0, -40.0],
+            "description": ["ALQUILER PISO", "MERCADONA", "NOMINA TRF", "MERCADONA"],
+        }
+    )
 
 
 def test_totals_and_balance():

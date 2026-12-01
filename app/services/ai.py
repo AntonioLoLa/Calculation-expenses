@@ -50,18 +50,14 @@ Expense data:
 
 # Compact stats for the LLM
 def _compact_stats(df: pd.DataFrame) -> dict:
-    """
-    Builds a minimal, human-oriented summary of expenses
+    """Builds a minimal, human-oriented summary of expenses
     to be sent to the LLM.
     """
     amounts = df["amount"].abs()
     total = float(amounts.sum())
 
     by_category = (
-        df.assign(amount=amounts)
-        .groupby("category")["amount"]
-        .sum()
-        .sort_values(ascending=False)
+        df.assign(amount=amounts).groupby("category")["amount"].sum().sort_values(ascending=False)
     )
 
     return {
@@ -75,11 +71,7 @@ def _compact_stats(df: pd.DataFrame) -> dict:
             for category, value in by_category.items()
         },
         "monthly_spend": (
-            df.assign(amount=amounts)
-            .groupby("month")["amount"]
-            .sum()
-            .round(2)
-            .to_dict()
+            df.assign(amount=amounts).groupby("month")["amount"].sum().round(2).to_dict()
         ),
     }
 
@@ -108,8 +100,7 @@ async def generate_ai_summary(
     df_enriched: pd.DataFrame,
     lang: str = "es",
 ) -> str:
-    """
-    Generates a human-friendly AI summary of expenses.
+    """Generates a human-friendly AI summary of expenses.
     Raises an exception if the AI response is malformed.
     """
     prompt = _build_prompt(

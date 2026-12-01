@@ -7,4 +7,5 @@ class Settings(BaseSettings):
     max_upload_mb: int = 5
     ai_enabled: bool = False
 
+
 settings = Settings()

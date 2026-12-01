@@ -20,7 +20,8 @@ def test_correct_amount_sign_forces_income_positive_and_expense_negative():
     amounts = pd.Series([-100.0, 50.0, -20.0])
     descriptions = pd.Series(["BIZUM RECIBIDO", "BIZUM ENVIADO", "MERCADONA"])
     corrected = correct_amount_sign(
-        amounts, descriptions,
+        amounts,
+        descriptions,
         income_keywords=["bizum recibido"],
         expense_keywords=["bizum enviado"],
     )

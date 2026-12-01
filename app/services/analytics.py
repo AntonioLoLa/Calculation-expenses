@@ -34,16 +34,32 @@ TEXTS = {
 #: Human-readable category names used inside the localized insight messages.
 CATEGORY_NAMES = {
     "es": {
-        "rent": "alquiler", "groceries": "supermercado", "transport": "transporte",
-        "restaurants": "restaurantes", "subscriptions": "suscripciones", "utilities": "suministros",
-        "health": "salud", "shopping": "compras", "entertainment": "ocio",
-        "services": "servicios", "clothing": "ropa", "other": "otros",
+        "rent": "alquiler",
+        "groceries": "supermercado",
+        "transport": "transporte",
+        "restaurants": "restaurantes",
+        "subscriptions": "suscripciones",
+        "utilities": "suministros",
+        "health": "salud",
+        "shopping": "compras",
+        "entertainment": "ocio",
+        "services": "servicios",
+        "clothing": "ropa",
+        "other": "otros",
     },
     "en": {
-        "rent": "rent", "groceries": "groceries", "transport": "transport",
-        "restaurants": "restaurants", "subscriptions": "subscriptions", "utilities": "utilities",
-        "health": "health", "shopping": "shopping", "entertainment": "entertainment",
-        "services": "services", "clothing": "clothing", "other": "other",
+        "rent": "rent",
+        "groceries": "groceries",
+        "transport": "transport",
+        "restaurants": "restaurants",
+        "subscriptions": "subscriptions",
+        "utilities": "utilities",
+        "health": "health",
+        "shopping": "shopping",
+        "entertainment": "entertainment",
+        "services": "services",
+        "clothing": "clothing",
+        "other": "other",
     },
 }
 
@@ -115,11 +131,7 @@ def analyze(df: pd.DataFrame, lang: str = "es", bank: str = "caixabank") -> dict
 def _category_breakdown(expenses: pd.DataFrame, total: float) -> list[dict]:
     if expenses.empty:
         return []
-    grouped = (
-        expenses.groupby("category")["amount_abs"]
-        .sum()
-        .sort_values(ascending=False)
-    )
+    grouped = expenses.groupby("category")["amount_abs"].sum().sort_values(ascending=False)
     return [
         {
             "category": category,
@@ -145,12 +157,14 @@ def _monthly_balance(incomes: pd.DataFrame, expenses: pd.DataFrame) -> list[dict
     for month in months:
         inc = float(monthly_incomes.get(month, 0.0))
         exp = float(monthly_expenses.get(month, 0.0))
-        result.append({
-            "month": month,
-            "incomes": round(inc, 2),
-            "expenses": round(exp, 2),
-            "balance": round(inc - exp, 2),
-        })
+        result.append(
+            {
+                "month": month,
+                "incomes": round(inc, 2),
+                "expenses": round(exp, 2),
+                "balance": round(inc - exp, 2),
+            }
+        )
     return result
 
 
@@ -163,7 +177,8 @@ def _human_summary(breakdown: list[dict], total: float, tx_count: int, t: dict, 
         "main_category_share": f"{int(main['share'] * 100)}%" if main else None,
         "message": (
             t["main_msg"].format(category=_category_name(main["category"], lang))
-            if main else t["no_data"]
+            if main
+            else t["no_data"]
         ),
     }
 
@@ -188,7 +203,8 @@ def _recommendations(breakdown: list[dict], total: float, t: dict, lang: str) ->
     top = breakdown[0]
     if top["share"] > CONCENTRATION_THRESHOLD:
         message = t["concentration"].format(
-            percent=int(top["share"] * 100), category=_category_name(top["category"], lang),
+            percent=int(top["share"] * 100),
+            category=_category_name(top["category"], lang),
         )
         return [message]
     return []

@@ -26,7 +26,8 @@ def _to_amount(series: pd.Series) -> pd.Series:
     # Fallback for European-formatted strings: strip currency, drop thousands
     # separators, then convert the comma decimal to a dot.
     cleaned = (
-        series.astype(str).str.upper()
+        series.astype(str)
+        .str.upper()
         .str.replace(r"[^0-9,.\-]", "", regex=True)
         .str.replace(".", "", regex=False)
         .str.replace(",", ".", regex=False)
@@ -46,9 +47,9 @@ class GenericCSVParser(BankParser):
 
         df = self._read(content)
         df.columns = [str(c).strip().lower() for c in df.columns]
-        df = df.rename(columns={
-            src: dst for src, dst in COLUMN_ALIASES.items() if src in df.columns
-        })
+        df = df.rename(
+            columns={src: dst for src, dst in COLUMN_ALIASES.items() if src in df.columns}
+        )
 
         missing = {"date", "amount", "description"} - set(df.columns)
         if missing:
@@ -63,8 +64,10 @@ class GenericCSVParser(BankParser):
         df["amount"] = _to_amount(df["amount"])
         df["description"] = df["description"].astype(str).str.strip()
         df["amount"] = correct_amount_sign(
-            df["amount"], df["description"],
-            config["income_keywords"], config["expense_keywords"],
+            df["amount"],
+            df["description"],
+            config["income_keywords"],
+            config["expense_keywords"],
         )
 
         df = df.dropna(subset=["date", "amount"])
