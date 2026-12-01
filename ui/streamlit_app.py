@@ -788,6 +788,8 @@ else:
     with st.spinner(t["analyzing"]):
         data, error = analyze_bytes(source[0], source[1], lang, source[2])
     if error == "connection":
+        # Don't keep a stale API address: probe again on the next interaction.
+        resolve_api_base.clear()  # type: ignore[attr-defined]
         html_block(f'<div class="eo-error">{t["err_connection"].format(base=API_BASE)}</div>')
     elif error or data is None:
         html_block(
