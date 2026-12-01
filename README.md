@@ -11,7 +11,7 @@ moves month to month and what you could cut, in Spanish or English.**
 ![Expense Optimizer dashboard analyzing the bundled sample statement](docs/img/dashboard-en.png)
 
 <sub>Screenshot generated from the synthetic `data/expenses_sample.csv`. No real
-banking data appears in this repo. [Spanish version](docs/img/dashboard-es.png).</sub>
+banking data appears in this repo. [Spanish version](docs/img/dashboard-es.png) · [Landing page](docs/img/landing-en.png).</sub>
 
 It's a complete, small full-stack app, not a notebook. It has a **FastAPI**
 service that detects the bank format, normalizes and categorizes transactions, and
@@ -24,7 +24,8 @@ cd expense-optimizer
 docker compose up --build        # UI → http://localhost:8501 · API → http://localhost:8000/docs
 ```
 
-Then upload `data/expenses_sample.csv` with **CaixaBank** selected.
+Then click **Try with sample data**, or upload your own statement. If your bank isn't
+listed, use **Download template** and fill it in (`date, description, amount`).
 
 ---
 
@@ -52,6 +53,8 @@ Bank exports are messy in ways that quietly break naive analysis:
   subscriptions, utilities, health, shopping, entertainment…
 - **Monthly evolution:** income vs. expenses per month with the balance line.
 - **Insights:** one-off anomalies and spending-concentration recommendations.
+- **Zero-friction start:** one-click sample data, a downloadable CSV template and a
+  landing page that explains the expected format.
 - **Bilingual:** Spanish and English across UI, API messages and number formatting
   (`3.617,58 €` vs `3,617.58 €`).
 - **Optional AI summary:** a plain-language summary from a **local**
@@ -118,6 +121,7 @@ Run `make help` to list every task.
 | `AI_ENABLED`    | `false`           | Enable the optional Ollama summary       |
 | `MAX_UPLOAD_MB` | `5`               | Max upload size (larger files get `413`) |
 | `API_URL`       | `http://api:8000` | API base URL used by the Streamlit UI    |
+| `OLLAMA_URL`    | `http://host.docker.internal:11434/api/generate` | Ollama endpoint (use `localhost` outside Docker) |
 
 ## API
 
@@ -171,7 +175,7 @@ app/
     └── ai.py            # Optional Ollama summary
 ui/streamlit_app.py      # Dashboard (HTTP client of the API)
 tests/                   # pytest suite
-data/                    # Synthetic sample statement
+data/                    # Synthetic sample statement + CSV templates (ES/EN)
 docs/                    # BANKS.md, FAQ.md, screenshots
 ```
 
@@ -183,7 +187,8 @@ GitHub Actions · ruff · black · mypy · pytest
 1. Install [Ollama](https://ollama.com) and run `ollama pull llama3.1:8b`.
 2. Set `AI_ENABLED=true` in `.env` and restart.
 
-If Ollama is unreachable, the request still succeeds without the summary.
+If Ollama is unreachable, the request still succeeds without the summary: it fails
+fast (1 s) and then skips the AI call for a minute instead of slowing every request.
 
 ## Contributing & license
 

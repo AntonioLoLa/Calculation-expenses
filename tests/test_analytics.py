@@ -72,3 +72,16 @@ def test_recurring_charges_are_not_anomalies():
     anomalies = analyze(df, lang="en", bank="caixabank")["anomalies"]
     assert len(anomalies) == 1
     assert "900" in anomalies[0]
+
+
+def test_positive_amounts_count_as_income_without_keywords():
+    df = pd.DataFrame(
+        {
+            "date": pd.to_datetime(["2025-03-01", "2025-03-02"]),
+            "amount": [1500.0, -200.0],
+            "description": ["ACME LTD", "SUPERMARKET"],
+        }
+    )
+    totals = analyze(df, lang="en", bank="generic")["totals"]
+    assert totals["total_incomes"] == 1500.0
+    assert totals["total_spend"] == 200.0

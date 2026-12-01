@@ -224,24 +224,17 @@ BANK_CONFIGS: dict[str, dict[str, Any]] = {
             "recibido",
             "transfer",
             "nomina",
+            "nómina",
+            "salary",
+            "payroll",
+            "refund",
         ],
         "expense_keywords": [
             "pago",
             "cargo",
             "enviado",
         ],
-        "categories": {
-            "rent": ["alquiler", "hipoteca"],
-            "groceries": ["mercado", "supermercado"],
-            "transport": ["transporte", "gasolina"],
-            "restaurants": ["restaurante", "comida"],
-            "subscriptions": ["suscripción"],
-            "utilities": ["servicios"],
-            "health": ["salud", "farmacia"],
-            "shopping": ["compras"],
-            "entertainment": ["ocio"],
-            "services": ["servicios"],
-        },
+        # "categories" is filled in below from the CaixaBank rules plus English terms.
     },
 }
 
@@ -254,3 +247,20 @@ def get_bank_config(bank_key: str) -> dict[str, Any]:
 def get_available_banks() -> list[tuple[str, str]]:
     """Return list of (key, name) tuples for all available banks."""
     return [(key, str(config["name"])) for key, config in BANK_CONFIGS.items()]
+
+
+# The generic parser handles any bank, so it gets the broadest (ES + EN) category rules.
+_GENERIC_EXTRA = {
+    "rent": ["rent", "mortgage"],
+    "groceries": ["mercado", "supermercado", "supermarket"],
+    "transport": ["transporte", "taxi", "fuel", "train"],
+    "restaurants": ["restaurante", "comida", "coffee"],
+    "subscriptions": ["suscripción", "subscription"],
+    "health": ["salud", "medical"],
+    "shopping": ["compras", "tienda", "shop"],
+    "entertainment": ["ocio"],
+}
+BANK_CONFIGS["generic"]["categories"] = {
+    category: [*keywords, *_GENERIC_EXTRA.get(category, [])]
+    for category, keywords in BANK_CONFIGS["caixabank"]["categories"].items()
+}
