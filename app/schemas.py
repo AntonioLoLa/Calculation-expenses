@@ -1,9 +1,13 @@
+"""Pydantic response models for the public API."""
+
 from typing import Any
 
 from pydantic import BaseModel
 
 
 class HumanSummary(BaseModel):
+    """Plain-language headline of the analysis."""
+
     total_spent: float
     transactions: int
     main_category: str | None
@@ -12,6 +16,8 @@ class HumanSummary(BaseModel):
 
 
 class MonthlyBalance(BaseModel):
+    """Income, expenses and net balance for one calendar month."""
+
     month: str
     incomes: float
     expenses: float
@@ -19,6 +25,8 @@ class MonthlyBalance(BaseModel):
 
 
 class AnalyzeResponse(BaseModel):
+    """Full result of ``POST /analyze``."""
+
     file_hash: str
     rows: int
 

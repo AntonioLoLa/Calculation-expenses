@@ -1,8 +1,11 @@
 """Bank-specific configurations for keyword matching and categorization.
+
 Each bank has its own keywords and patterns for identifying transactions.
 """
 
-BANK_CONFIGS = {
+from typing import Any
+
+BANK_CONFIGS: dict[str, dict[str, Any]] = {
     "caixabank": {
         "name": "CaixaBank",
         "income_keywords": [
@@ -243,11 +246,11 @@ BANK_CONFIGS = {
 }
 
 
-def get_bank_config(bank_key: str):
+def get_bank_config(bank_key: str) -> dict[str, Any]:
     """Get configuration for a specific bank."""
     return BANK_CONFIGS.get(bank_key, BANK_CONFIGS["generic"])
 
 
 def get_available_banks() -> list[tuple[str, str]]:
     """Return list of (key, name) tuples for all available banks."""
-    return [(key, config["name"]) for key, config in BANK_CONFIGS.items()]
+    return [(key, str(config["name"])) for key, config in BANK_CONFIGS.items()]

@@ -6,11 +6,13 @@ via CSS rather than Streamlit's defaults.
 """
 
 import os
+from typing import Any
 
 import altair as alt
 import pandas as pd
 import requests
 import streamlit as st
+from streamlit.runtime.uploaded_file_manager import UploadedFile
 
 # --------------------------------------------------------------------------- #
 # Palette
@@ -52,6 +54,7 @@ API_BASE = resolve_api_base()
 
 @st.cache_data(ttl=300)
 def fetch_banks(lang: str) -> dict[str, str]:
+    """Return ``{display name: bank key}`` from the API, with an offline fallback."""
     fallback = {"CaixaBank": "caixabank", "Genérico" if lang == "es" else "Generic": "generic"}
     try:
         resp = requests.get(f"{API_BASE}/banks", timeout=3)
@@ -61,7 +64,9 @@ def fetch_banks(lang: str) -> dict[str, str]:
         return fallback
 
 
-def analyze_file(file, lang: str, bank: str) -> tuple[dict | None, str | None]:
+def analyze_file(
+    file: UploadedFile, lang: str, bank: str
+) -> tuple[dict[str, Any] | None, str | None]:
     """Return (data, error). The error distinguishes connectivity from rejection."""
     try:
         resp = requests.post(
@@ -169,10 +174,12 @@ CATEGORY_LABELS = {
 
 
 def cat_label(category: str, lang: str) -> str:
+    """Return the localized label for a category key."""
     return CATEGORY_LABELS[lang].get(category, category.capitalize())
 
 
 def fmt(value: float | None, lang: str) -> str:
+    """Format a number using the locale's thousands/decimal separators."""
     if value is None:
         return "—"
     formatted = f"{value:,.2f}"
@@ -252,7 +259,7 @@ CSS = """
 """
 
 
-def _altair_theme():
+def _altair_theme() -> dict[str, Any]:
     return {
         "config": {
             "view": {"stroke": "transparent"},
@@ -285,15 +292,18 @@ alt.themes.enable("eo")
 # Components
 # --------------------------------------------------------------------------- #
 def eyebrow(text: str, sub: str = "") -> None:
+    """Render a small uppercase section heading."""
     extra = f" <span>· {sub}</span>" if sub else ""
     st.markdown(f'<div class="eo-eyebrow">{text}{extra}</div>', unsafe_allow_html=True)
 
 
 def spacer(px: int = 24) -> None:
+    """Insert vertical whitespace."""
     st.markdown(f'<div style="height:{px}px"></div>', unsafe_allow_html=True)
 
 
-def kpi_grid(totals: dict, tx: int) -> None:
+def kpi_grid(totals: dict[str, Any], tx: int) -> None:
+    """Render the KPI cards (spend, income, balance, transactions)."""
     cards = [
         ("down", t["expenses"], f"{fmt(totals['total_spend'], lang)}<small>€</small>"),
         ("up", t["incomes"], f"{fmt(totals['total_incomes'], lang)}<small>€</small>"),
@@ -308,7 +318,8 @@ def kpi_grid(totals: dict, tx: int) -> None:
     st.markdown(html + "</div>", unsafe_allow_html=True)
 
 
-def category_panel(breakdown: list[dict]) -> None:
+def category_panel(breakdown: list[dict[str, Any]]) -> None:
+    """Render the per-category spending bars."""
     rows = ""
     for c in breakdown:
         pct = c["share"] * 100
@@ -321,7 +332,8 @@ def category_panel(breakdown: list[dict]) -> None:
     st.markdown(f'<div class="eo-cat">{rows}</div>', unsafe_allow_html=True)
 
 
-def monthly_chart(monthly: list[dict]) -> alt.LayerChart:
+def monthly_chart(monthly: list[dict[str, Any]]) -> alt.LayerChart:
+    """Build the monthly income/expense bars with the balance line on top."""
     df = pd.DataFrame(monthly)
     long = df.melt(
         id_vars="month",
@@ -366,10 +378,12 @@ def monthly_chart(monthly: list[dict]) -> alt.LayerChart:
             ],
         )
     )
-    return (bars + line).properties(height=300).configure_legend(labelFontSize=12)
+    chart: alt.LayerChart = (bars + line).properties(height=300).configure_legend(labelFontSize=12)
+    return chart
 
 
 def notes(anomalies: list[str], recommendations: list[str]) -> None:
+    """Render anomalies and recommendations as tagged notes."""
     if not anomalies and not recommendations:
         st.markdown(f'<div class="eo-ok">{t["all_good"]}</div>', unsafe_allow_html=True)
         return
@@ -381,7 +395,8 @@ def notes(anomalies: list[str], recommendations: list[str]) -> None:
     st.markdown(html, unsafe_allow_html=True)
 
 
-def render_results(data: dict) -> None:
+def render_results(data: dict[str, Any]) -> None:
+    """Render the full dashboard for one analysis response."""
     totals, hs = data["totals"], data["human_summary"]
 
     summary = t["summary"].format(
@@ -392,15 +407,13 @@ def render_results(data: dict) -> None:
 
     spacer(26)
     left, right = st.columns([7, 5], gap="large")
-    with left:
-        with st.container(border=True):
-            eyebrow(t["monthly"])
-            if data["monthly_balance"]:
-                st.altair_chart(monthly_chart(data["monthly_balance"]), use_container_width=True)
-    with right:
-        with st.container(border=True):
-            eyebrow(t["insights"])
-            notes(data.get("anomalies") or [], data.get("recommendations") or [])
+    with left, st.container(border=True):
+        eyebrow(t["monthly"])
+        if data["monthly_balance"]:
+            st.altair_chart(monthly_chart(data["monthly_balance"]), use_container_width=True)  # type: ignore[call-overload]
+    with right, st.container(border=True):
+        eyebrow(t["insights"])
+        notes(data.get("anomalies") or [], data.get("recommendations") or [])
 
     if data["category_breakdown"]:
         spacer(26)
@@ -460,7 +473,7 @@ else:
         data, error = analyze_file(uploaded, lang, bank)
     if error == "connection":
         st.error(t["err_connection"].format(base=API_BASE))
-    elif error:
+    elif error or data is None:
         st.error(t["err_format"].format(detail=error))
     else:
         render_results(data)

@@ -1,3 +1,5 @@
+"""Common interface shared by all bank parsers."""
+
 from abc import ABC, abstractmethod
 
 import pandas as pd

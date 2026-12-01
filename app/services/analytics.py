@@ -1,4 +1,8 @@
+"""Analytics engine: totals, breakdowns, monthly balance, anomalies and tips."""
+
 from __future__ import annotations
+
+from typing import Any
 
 import pandas as pd
 
@@ -76,7 +80,7 @@ def _fmt_eur(amount: float, lang: str) -> str:
     return text
 
 
-def analyze(df: pd.DataFrame, lang: str = "es", bank: str = "caixabank") -> dict:
+def analyze(df: pd.DataFrame, lang: str = "es", bank: str = "caixabank") -> dict[str, Any]:
     """Turn a normalized transactions DataFrame into totals, breakdowns and insights."""
     t = TEXTS.get(lang, TEXTS["es"])
     config = get_bank_config(bank)
@@ -128,7 +132,7 @@ def analyze(df: pd.DataFrame, lang: str = "es", bank: str = "caixabank") -> dict
     }
 
 
-def _category_breakdown(expenses: pd.DataFrame, total: float) -> list[dict]:
+def _category_breakdown(expenses: pd.DataFrame, total: float) -> list[dict[str, Any]]:
     if expenses.empty:
         return []
     grouped = expenses.groupby("category")["amount_abs"].sum().sort_values(ascending=False)
@@ -142,13 +146,13 @@ def _category_breakdown(expenses: pd.DataFrame, total: float) -> list[dict]:
     ]
 
 
-def _sum_by_month(df: pd.DataFrame) -> pd.Series:
+def _sum_by_month(df: pd.DataFrame) -> pd.Series[float]:
     if df.empty:
         return pd.Series(dtype=float)
     return df.groupby("month")["amount_abs"].sum()
 
 
-def _monthly_balance(incomes: pd.DataFrame, expenses: pd.DataFrame) -> list[dict]:
+def _monthly_balance(incomes: pd.DataFrame, expenses: pd.DataFrame) -> list[dict[str, Any]]:
     monthly_incomes = _sum_by_month(incomes)
     monthly_expenses = _sum_by_month(expenses)
 
@@ -168,7 +172,9 @@ def _monthly_balance(incomes: pd.DataFrame, expenses: pd.DataFrame) -> list[dict
     return result
 
 
-def _human_summary(breakdown: list[dict], total: float, tx_count: int, t: dict, lang: str) -> dict:
+def _human_summary(
+    breakdown: list[dict[str, Any]], total: float, tx_count: int, t: dict[str, Any], lang: str
+) -> dict[str, Any]:
     main = breakdown[0] if breakdown else None
     return {
         "total_spent": round(total, 2),
@@ -183,7 +189,7 @@ def _human_summary(breakdown: list[dict], total: float, tx_count: int, t: dict, 
     }
 
 
-def _anomalies(expenses: pd.DataFrame, t: dict, lang: str) -> list[str]:
+def _anomalies(expenses: pd.DataFrame, t: dict[str, Any], lang: str) -> list[str]:
     if expenses.empty:
         return []
     threshold = expenses["amount_abs"].mean() * ANOMALY_FACTOR
@@ -197,7 +203,9 @@ def _anomalies(expenses: pd.DataFrame, t: dict, lang: str) -> list[str]:
     ]
 
 
-def _recommendations(breakdown: list[dict], total: float, t: dict, lang: str) -> list[str]:
+def _recommendations(
+    breakdown: list[dict[str, Any]], total: float, t: dict[str, Any], lang: str
+) -> list[str]:
     if total <= 0 or not breakdown:
         return []
     top = breakdown[0]
