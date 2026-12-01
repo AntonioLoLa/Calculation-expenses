@@ -7,7 +7,7 @@ textColor = "#0f172a"
 font = "sans serif"
 
 [server]
-maxUploadSize = 10
+maxUploadSize = 5
 
 [browser]
 gatherUsageStats = false

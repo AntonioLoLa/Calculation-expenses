@@ -1,7 +1,9 @@
 [project]
 name = "expense-optimizer"
 version = "1.0.0"
-description = "Analyze bank statements into clear insights, summaries and recommendations."
+description = "Turn a raw bank statement into clear spending insights, monthly trends and recommendations."
+readme = "README.md"
+license = { text = "MIT" }
 requires-python = ">=3.10"
 
 [tool.pytest.ini_options]
@@ -9,17 +11,37 @@ pythonpath = ["."]
 testpaths = ["tests"]
 addopts = "-q -p no:cacheprovider"
 
+[tool.black]
+line-length = 100
+target-version = ["py310"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py310"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
-# B008: FastAPI's File()/Form() defaults are the documented, idiomatic pattern.
-ignore = ["B008"]
+select = ["E", "W", "F", "I", "N", "UP", "B", "C4", "SIM", "ARG", "PTH", "RET", "TID", "D"]
+ignore = [
+    "B008", # FastAPI's File()/Form() defaults are the documented, idiomatic pattern.
+    "E501", # Line length is enforced by black; long strings/data lists are fine.
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
-# bank_config holds long keyword/category data lists; line length is not useful there.
-"app/services/bank_config.py" = ["E501"]
-# streamlit_app embeds CSS/HTML strings where a line-length limit is not meaningful.
-"ui/streamlit_app.py" = ["E501"]
+"tests/**" = ["D"]
+
+[tool.mypy]
+python_version = "3.10"
+files = ["app", "ui"]
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+
+[[tool.mypy.overrides]]
+module = ["app.*"]
+strict = true
+
+[tool.coverage.run]
+source = ["app"]

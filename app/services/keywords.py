@@ -1,5 +1,4 @@
-"""Vectorized keyword matching helpers shared by the parsers and the
-analytics engine.
+"""Vectorized keyword matching helpers shared by the parsers and analytics.
 
 Everything here operates on whole pandas Series so the hot paths avoid
 slow ``DataFrame.apply(..., axis=1)`` row loops.
@@ -8,6 +7,7 @@ slow ``DataFrame.apply(..., axis=1)`` row loops.
 from __future__ import annotations
 
 import re
+from typing import Any
 
 import pandas as pd
 
@@ -23,7 +23,7 @@ def _compile_pattern(keywords: list[str]) -> str | None:
     return "|".join(re.escape(k) for k in keywords)
 
 
-def contains_any(descriptions: pd.Series, keywords: list[str]) -> pd.Series:
+def contains_any(descriptions: pd.Series[Any], keywords: list[str]) -> pd.Series[Any]:
     """Return a boolean Series flagging rows whose description contains any keyword."""
     pattern = _compile_pattern(keywords)
     if pattern is None:
@@ -32,11 +32,11 @@ def contains_any(descriptions: pd.Series, keywords: list[str]) -> pd.Series:
 
 
 def correct_amount_sign(
-    amounts: pd.Series,
-    descriptions: pd.Series,
+    amounts: pd.Series[Any],
+    descriptions: pd.Series[Any],
     income_keywords: list[str],
     expense_keywords: list[str],
-) -> pd.Series:
+) -> pd.Series[Any]:
     """Correct transaction signs from description keywords.
 
     Income keywords force a positive amount, expense keywords force a negative
@@ -47,11 +47,12 @@ def correct_amount_sign(
 
     corrected = amounts.copy()
     corrected = corrected.mask(is_income & (amounts < 0), amounts.abs())
-    corrected = corrected.mask(is_expense & (amounts > 0), -amounts.abs())
-    return corrected
+    return corrected.mask(is_expense & (amounts > 0), -amounts.abs())
 
 
-def categorize(descriptions: pd.Series, category_rules: dict[str, list[str]]) -> pd.Series:
+def categorize(
+    descriptions: pd.Series[Any], category_rules: dict[str, list[str]]
+) -> pd.Series[Any]:
     """Assign a category to each description; unmatched rows become ``"other"``.
 
     The first matching rule (in insertion order) wins, mirroring the previous

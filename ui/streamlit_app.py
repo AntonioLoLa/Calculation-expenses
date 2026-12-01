@@ -6,11 +6,13 @@ via CSS rather than Streamlit's defaults.
 """
 
 import os
+from typing import Any
 
 import altair as alt
 import pandas as pd
 import requests
 import streamlit as st
+from streamlit.runtime.uploaded_file_manager import UploadedFile
 
 # --------------------------------------------------------------------------- #
 # Palette
@@ -52,6 +54,7 @@ API_BASE = resolve_api_base()
 
 @st.cache_data(ttl=300)
 def fetch_banks(lang: str) -> dict[str, str]:
+    """Return ``{display name: bank key}`` from the API, with an offline fallback."""
     fallback = {"CaixaBank": "caixabank", "Genérico" if lang == "es" else "Generic": "generic"}
     try:
         resp = requests.get(f"{API_BASE}/banks", timeout=3)
@@ -61,7 +64,9 @@ def fetch_banks(lang: str) -> dict[str, str]:
         return fallback
 
 
-def analyze_file(file, lang: str, bank: str) -> tuple[dict | None, str | None]:
+def analyze_file(
+    file: UploadedFile, lang: str, bank: str
+) -> tuple[dict[str, Any] | None, str | None]:
     """Return (data, error). The error distinguishes connectivity from rejection."""
     try:
         resp = requests.post(
@@ -80,6 +85,9 @@ def analyze_file(file, lang: str, bank: str) -> tuple[dict | None, str | None]:
         return None, f"HTTP {resp.status_code}"
 
 
+#: Must match ``server.maxUploadSize`` in .streamlit/config.toml and the API's MAX_UPLOAD_MB.
+MAX_UPLOAD_MB = 5
+
 # --------------------------------------------------------------------------- #
 # i18n
 # --------------------------------------------------------------------------- #
@@ -88,18 +96,26 @@ TEXTS = {
         "subtitle": "Convierte tu extracto bancario en información clara sobre tus gastos.",
         "bank": "Banco",
         "upload": "Arrastra tu extracto o haz clic para subirlo · CSV o XLSX",
+        "drop": "Arrastra aquí tu extracto",
+        "limit": "Máximo {mb} MB · CSV o XLSX",
+        "browse": "Elegir archivo",
         "empty_title": "Sube un extracto para empezar",
         "empty_body": "Elige tu banco arriba y sube un archivo CSV o XLSX para ver el análisis.",
         "analyzing": "Analizando tus gastos…",
         "err_connection": "No se puede conectar con la API en {base}. Asegúrate de que el backend está en marcha.",
         "err_format": "La API no pudo procesar el archivo: {detail}",
-        "expenses": "Gastos", "incomes": "Ingresos", "balance": "Balance",
-        "avg": "Gasto medio", "median": "Gasto mediano", "tx": "Movimientos",
+        "expenses": "Gastos",
+        "incomes": "Ingresos",
+        "balance": "Balance",
+        "avg": "Gasto medio",
+        "median": "Gasto mediano",
+        "tx": "Movimientos",
         "by_category": "Distribución por categoría",
         "monthly": "Evolución mensual",
         "insights": "A revisar y recomendaciones",
         "month": "Mes",
-        "anomaly_tag": "A revisar", "rec_tag": "Recomendación",
+        "anomaly_tag": "A revisar",
+        "rec_tag": "Recomendación",
         "all_good": "Todo bajo control. No se detectaron gastos fuera de lo habitual.",
         "ai": "Análisis con IA",
         "summary": "Has gastado <b>{total} €</b> en <b>{tx}</b> movimientos. {msg}",
@@ -108,18 +124,26 @@ TEXTS = {
         "subtitle": "Turn your bank statement into clear insight about your spending.",
         "bank": "Bank",
         "upload": "Drag your statement or click to upload · CSV or XLSX",
+        "drop": "Drag and drop your statement here",
+        "limit": "Up to {mb} MB · CSV or XLSX",
+        "browse": "Browse files",
         "empty_title": "Upload a statement to get started",
         "empty_body": "Pick your bank above and upload a CSV or XLSX file to see the analysis.",
         "analyzing": "Analyzing your spending…",
         "err_connection": "Cannot reach the API at {base}. Make sure the backend is running.",
         "err_format": "The API could not process the file: {detail}",
-        "expenses": "Expenses", "incomes": "Income", "balance": "Balance",
-        "avg": "Avg. expense", "median": "Median expense", "tx": "Transactions",
+        "expenses": "Expenses",
+        "incomes": "Income",
+        "balance": "Balance",
+        "avg": "Avg. expense",
+        "median": "Median expense",
+        "tx": "Transactions",
         "by_category": "Spending by category",
         "monthly": "Monthly evolution",
         "insights": "Review and recommendations",
         "month": "Month",
-        "anomaly_tag": "Review", "rec_tag": "Tip",
+        "anomaly_tag": "Review",
+        "rec_tag": "Tip",
         "all_good": "All under control. No unusual expenses detected.",
         "ai": "AI analysis",
         "summary": "You spent <b>{total} €</b> across <b>{tx}</b> transactions. {msg}",
@@ -128,25 +152,43 @@ TEXTS = {
 
 CATEGORY_LABELS = {
     "es": {
-        "rent": "Alquiler", "groceries": "Supermercado", "transport": "Transporte",
-        "restaurants": "Restaurantes", "subscriptions": "Suscripciones", "utilities": "Suministros",
-        "health": "Salud", "shopping": "Compras", "entertainment": "Ocio",
-        "services": "Servicios", "clothing": "Ropa", "other": "Otros",
+        "rent": "Alquiler",
+        "groceries": "Supermercado",
+        "transport": "Transporte",
+        "restaurants": "Restaurantes",
+        "subscriptions": "Suscripciones",
+        "utilities": "Suministros",
+        "health": "Salud",
+        "shopping": "Compras",
+        "entertainment": "Ocio",
+        "services": "Servicios",
+        "clothing": "Ropa",
+        "other": "Otros",
     },
     "en": {
-        "rent": "Rent", "groceries": "Groceries", "transport": "Transport",
-        "restaurants": "Restaurants", "subscriptions": "Subscriptions", "utilities": "Utilities",
-        "health": "Health", "shopping": "Shopping", "entertainment": "Entertainment",
-        "services": "Services", "clothing": "Clothing", "other": "Other",
+        "rent": "Rent",
+        "groceries": "Groceries",
+        "transport": "Transport",
+        "restaurants": "Restaurants",
+        "subscriptions": "Subscriptions",
+        "utilities": "Utilities",
+        "health": "Health",
+        "shopping": "Shopping",
+        "entertainment": "Entertainment",
+        "services": "Services",
+        "clothing": "Clothing",
+        "other": "Other",
     },
 }
 
 
 def cat_label(category: str, lang: str) -> str:
+    """Return the localized label for a category key."""
     return CATEGORY_LABELS[lang].get(category, category.capitalize())
 
 
 def fmt(value: float | None, lang: str) -> str:
+    """Format a number using the locale's thousands/decimal separators."""
     if value is None:
         return "—"
     formatted = f"{value:,.2f}"
@@ -215,9 +257,9 @@ CSS = """
   .eo-note.tip .tag { background:#eef2ff; color:#3730a3; }
   .eo-ok { color:#475569; font-size:14px; padding:8px 2px; }
 
-  div[data-testid="stFileUploaderDropzone"] { background:#fff; border:1.5px dashed #cbd0d8; border-radius:14px; padding:14px 20px; }
-  div[data-testid="stFileUploaderDropzone"]:hover { border-color:#4f46e5; background:#fafaff; }
-  div[data-testid="stFileUploaderDropzone"] button { border-radius:10px !important; }
+  section[data-testid="stFileUploaderDropzone"] { background:#fff; border:1.5px dashed #cbd0d8; border-radius:14px; padding:14px 20px; }
+  section[data-testid="stFileUploaderDropzone"]:hover { border-color:#4f46e5; background:#fafaff; }
+  section[data-testid="stFileUploaderDropzone"] button { border-radius:10px !important; }
 
   div[data-testid="stRadio"] label { font-size:13.5px; }
   div[data-testid="stVerticalBlockBorderWrapper"] { background:#fff; border-radius:18px; border-color:#e9ebf0 !important; }
@@ -226,17 +268,27 @@ CSS = """
 """
 
 
-def _altair_theme():
+def _altair_theme() -> dict[str, Any]:
     return {
         "config": {
             "view": {"stroke": "transparent"},
             "font": "Inter",
             "axis": {
-                "labelColor": MUTED, "titleColor": MUTED, "labelFontSize": 12,
-                "domainColor": LINE, "tickColor": LINE, "grid": False, "titleFontWeight": 500,
+                "labelColor": MUTED,
+                "titleColor": MUTED,
+                "labelFontSize": 12,
+                "domainColor": LINE,
+                "tickColor": LINE,
+                "grid": False,
+                "titleFontWeight": 500,
             },
             "axisY": {"gridColor": "#eef0f3", "grid": True, "title": None},
-            "legend": {"labelColor": "#475569", "titleColor": "#475569", "labelFontSize": 12, "symbolType": "circle"},
+            "legend": {
+                "labelColor": "#475569",
+                "titleColor": "#475569",
+                "labelFontSize": 12,
+                "symbolType": "circle",
+            },
         }
     }
 
@@ -249,15 +301,38 @@ alt.themes.enable("eo")
 # Components
 # --------------------------------------------------------------------------- #
 def eyebrow(text: str, sub: str = "") -> None:
+    """Render a small uppercase section heading."""
     extra = f" <span>· {sub}</span>" if sub else ""
     st.markdown(f'<div class="eo-eyebrow">{text}{extra}</div>', unsafe_allow_html=True)
 
 
+def localize_uploader(texts: dict[str, str]) -> None:
+    """Translate the file uploader's built-in labels.
+
+    Streamlit hardcodes them in English, so the original text is hidden and the
+    localized one is drawn with ``::after``.
+    """
+    zone = 'section[data-testid="stFileUploaderDropzone"]'
+    instr = f'{zone} div[data-testid="stFileUploaderDropzoneInstructions"] > div'
+    limit = texts["limit"].format(mb=MAX_UPLOAD_MB)
+    st.markdown(
+        f"""<style>
+  {instr} > span, {instr} > small, {zone} > button {{ font-size:0 !important; }}
+  {instr} > span::after {{ content:"{texts['drop']}"; font-size:1rem; }}
+  {instr} > small::after {{ content:"{limit}"; font-size:.875rem; }}
+  {zone} > button::after {{ content:"{texts['browse']}"; font-size:1rem; }}
+</style>""",
+        unsafe_allow_html=True,
+    )
+
+
 def spacer(px: int = 24) -> None:
+    """Insert vertical whitespace."""
     st.markdown(f'<div style="height:{px}px"></div>', unsafe_allow_html=True)
 
 
-def kpi_grid(totals: dict, tx: int) -> None:
+def kpi_grid(totals: dict[str, Any], tx: int) -> None:
+    """Render the KPI cards (spend, income, balance, transactions)."""
     cards = [
         ("down", t["expenses"], f"{fmt(totals['total_spend'], lang)}<small>€</small>"),
         ("up", t["incomes"], f"{fmt(totals['total_incomes'], lang)}<small>€</small>"),
@@ -272,7 +347,8 @@ def kpi_grid(totals: dict, tx: int) -> None:
     st.markdown(html + "</div>", unsafe_allow_html=True)
 
 
-def category_panel(breakdown: list[dict]) -> None:
+def category_panel(breakdown: list[dict[str, Any]]) -> None:
+    """Render the per-category spending bars."""
     rows = ""
     for c in breakdown:
         pct = c["share"] * 100
@@ -285,10 +361,14 @@ def category_panel(breakdown: list[dict]) -> None:
     st.markdown(f'<div class="eo-cat">{rows}</div>', unsafe_allow_html=True)
 
 
-def monthly_chart(monthly: list[dict]) -> alt.LayerChart:
+def monthly_chart(monthly: list[dict[str, Any]]) -> alt.LayerChart:
+    """Build the monthly income/expense bars with the balance line on top."""
     df = pd.DataFrame(monthly)
     long = df.melt(
-        id_vars="month", value_vars=["incomes", "expenses"], var_name="type", value_name="value",
+        id_vars="month",
+        value_vars=["incomes", "expenses"],
+        var_name="type",
+        value_name="value",
     ).replace({"incomes": t["incomes"], "expenses": t["expenses"]})
 
     bars = (
@@ -299,7 +379,8 @@ def monthly_chart(monthly: list[dict]) -> alt.LayerChart:
             xOffset="type:N",
             y=alt.Y("value:Q", title=None, axis=alt.Axis(format="~s")),
             color=alt.Color(
-                "type:N", title=None,
+                "type:N",
+                title=None,
                 scale=alt.Scale(domain=[t["incomes"], t["expenses"]], range=[INCOME, EXPENSE]),
                 legend=alt.Legend(orient="top", direction="horizontal", offset=4),
             ),
@@ -312,19 +393,26 @@ def monthly_chart(monthly: list[dict]) -> alt.LayerChart:
     )
     line = (
         alt.Chart(df)
-        .mark_line(point=alt.OverlayMarkDef(filled=True, size=45, color=PRIMARY), color=PRIMARY, strokeWidth=2)
+        .mark_line(
+            point=alt.OverlayMarkDef(filled=True, size=45, color=PRIMARY),
+            color=PRIMARY,
+            strokeWidth=2,
+        )
         .encode(
-            x="month:N", y="balance:Q",
+            x="month:N",
+            y="balance:Q",
             tooltip=[
                 alt.Tooltip("month:N", title=t["month"]),
                 alt.Tooltip("balance:Q", title=t["balance"], format=",.2f"),
             ],
         )
     )
-    return (bars + line).properties(height=300).configure_legend(labelFontSize=12)
+    chart: alt.LayerChart = (bars + line).properties(height=300).configure_legend(labelFontSize=12)
+    return chart
 
 
 def notes(anomalies: list[str], recommendations: list[str]) -> None:
+    """Render anomalies and recommendations as tagged notes."""
     if not anomalies and not recommendations:
         st.markdown(f'<div class="eo-ok">{t["all_good"]}</div>', unsafe_allow_html=True)
         return
@@ -336,24 +424,25 @@ def notes(anomalies: list[str], recommendations: list[str]) -> None:
     st.markdown(html, unsafe_allow_html=True)
 
 
-def render_results(data: dict) -> None:
+def render_results(data: dict[str, Any]) -> None:
+    """Render the full dashboard for one analysis response."""
     totals, hs = data["totals"], data["human_summary"]
 
-    summary = t["summary"].format(total=fmt(hs["total_spent"], lang), tx=hs["transactions"], msg=hs["message"])
+    summary = t["summary"].format(
+        total=fmt(hs["total_spent"], lang), tx=hs["transactions"], msg=hs["message"]
+    )
     st.markdown(f'<div class="eo-summary">{summary}</div>', unsafe_allow_html=True)
     kpi_grid(totals, hs["transactions"])
 
     spacer(26)
     left, right = st.columns([7, 5], gap="large")
-    with left:
-        with st.container(border=True):
-            eyebrow(t["monthly"])
-            if data["monthly_balance"]:
-                st.altair_chart(monthly_chart(data["monthly_balance"]), use_container_width=True)
-    with right:
-        with st.container(border=True):
-            eyebrow(t["insights"])
-            notes(data.get("anomalies") or [], data.get("recommendations") or [])
+    with left, st.container(border=True):
+        eyebrow(t["monthly"])
+        if data["monthly_balance"]:
+            st.altair_chart(monthly_chart(data["monthly_balance"]), use_container_width=True)  # type: ignore[call-overload]
+    with right, st.container(border=True):
+        eyebrow(t["insights"])
+        notes(data.get("anomalies") or [], data.get("recommendations") or [])
 
     if data["category_breakdown"]:
         spacer(26)
@@ -376,8 +465,14 @@ st.markdown(CSS, unsafe_allow_html=True)
 
 head_l, head_r = st.columns([6, 4], gap="medium")
 with head_r:
-    lang = "es" if st.radio("lang", ["Español", "English"], horizontal=True, label_visibility="collapsed") == "Español" else "en"
+    lang = (
+        "es"
+        if st.radio("lang", ["Español", "English"], horizontal=True, label_visibility="collapsed")
+        == "Español"
+        else "en"
+    )
 t = TEXTS[lang]
+localize_uploader(t)
 
 with head_l:
     st.markdown(
@@ -408,7 +503,7 @@ else:
         data, error = analyze_file(uploaded, lang, bank)
     if error == "connection":
         st.error(t["err_connection"].format(base=API_BASE))
-    elif error:
+    elif error or data is None:
         st.error(t["err_format"].format(detail=error))
     else:
         render_results(data)

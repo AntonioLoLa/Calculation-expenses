@@ -5,11 +5,13 @@ from app.services.parser.factory import parse_file
 
 
 def _frame():
-    return pd.DataFrame({
-        "date": pd.to_datetime(["2025-03-01", "2025-03-02", "2025-03-25", "2025-04-10"]),
-        "amount": [-720.0, -60.0, 1850.0, -40.0],
-        "description": ["ALQUILER PISO", "MERCADONA", "NOMINA TRF", "MERCADONA"],
-    })
+    return pd.DataFrame(
+        {
+            "date": pd.to_datetime(["2025-03-01", "2025-03-02", "2025-03-25", "2025-04-10"]),
+            "amount": [-720.0, -60.0, 1850.0, -40.0],
+            "description": ["ALQUILER PISO", "MERCADONA", "NOMINA TRF", "MERCADONA"],
+        }
+    )
 
 
 def test_totals_and_balance():
@@ -52,3 +54,21 @@ def test_end_to_end_with_sample_file(sample_bytes):
     assert result["totals"]["total_spend"] > 0
     assert result["totals"]["total_incomes"] > 0
     assert len(result["monthly_balance"]) == 3
+
+
+def test_recurring_charges_are_not_anomalies():
+    months = ["2025-01", "2025-02", "2025-03"]
+    df = pd.DataFrame(
+        {
+            "date": pd.to_datetime(
+                [f"{m}-01" for m in months]
+                + [f"{m}-{d:02d}" for m in months for d in range(5, 15)]
+                + ["2025-03-20"]
+            ),
+            "amount": [-720.0] * 3 + [-20.0] * 30 + [-900.0],
+            "description": ["ALQUILER PISO"] * 3 + ["MERCADONA"] * 30 + ["TIENDA ELECTRONICA"],
+        }
+    )
+    anomalies = analyze(df, lang="en", bank="caixabank")["anomalies"]
+    assert len(anomalies) == 1
+    assert "900" in anomalies[0]

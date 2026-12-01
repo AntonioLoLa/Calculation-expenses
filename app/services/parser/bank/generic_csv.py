@@ -1,4 +1,9 @@
+"""Generic CSV/XLSX parser used as a fallback for any bank."""
+
+from __future__ import annotations
+
 import io
+from typing import Any
 
 import pandas as pd
 
@@ -17,7 +22,7 @@ COLUMN_ALIASES = {
 }
 
 
-def _to_amount(series: pd.Series) -> pd.Series:
+def _to_amount(series: pd.Series[Any]) -> pd.Series[float]:
     """Parse amounts, tolerating both US (``45.20``) and European (``1.400,94EUR``) formats."""
     numeric = pd.to_numeric(series, errors="coerce")
     if numeric.notna().all():
@@ -26,7 +31,8 @@ def _to_amount(series: pd.Series) -> pd.Series:
     # Fallback for European-formatted strings: strip currency, drop thousands
     # separators, then convert the comma decimal to a dot.
     cleaned = (
-        series.astype(str).str.upper()
+        series.astype(str)
+        .str.upper()
         .str.replace(r"[^0-9,.\-]", "", regex=True)
         .str.replace(".", "", regex=False)
         .str.replace(",", ".", regex=False)
@@ -37,18 +43,18 @@ def _to_amount(series: pd.Series) -> pd.Series:
 class GenericCSVParser(BankParser):
     """Fallback parser for generic CSV/Excel statements (used for any bank)."""
 
-    def can_parse(self, filename: str, content: bytes) -> bool:
+    def can_parse(self, filename: str, content: bytes) -> bool:  # noqa: ARG002, D102
         name = filename.lower().strip()
         return name.endswith((".csv", ".xlsx", ".xls"))
 
-    def parse(self, content: bytes, bank_key: str = "generic") -> pd.DataFrame:
+    def parse(self, content: bytes, bank_key: str = "generic") -> pd.DataFrame:  # noqa: D102
         config = get_bank_config(bank_key)
 
         df = self._read(content)
-        df.columns = [str(c).strip().lower() for c in df.columns]
-        df = df.rename(columns={
-            src: dst for src, dst in COLUMN_ALIASES.items() if src in df.columns
-        })
+        df.columns = pd.Index([str(c).strip().lower() for c in df.columns])
+        df = df.rename(
+            columns={src: dst for src, dst in COLUMN_ALIASES.items() if src in df.columns}
+        )
 
         missing = {"date", "amount", "description"} - set(df.columns)
         if missing:
@@ -63,8 +69,10 @@ class GenericCSVParser(BankParser):
         df["amount"] = _to_amount(df["amount"])
         df["description"] = df["description"].astype(str).str.strip()
         df["amount"] = correct_amount_sign(
-            df["amount"], df["description"],
-            config["income_keywords"], config["expense_keywords"],
+            df["amount"],
+            df["description"],
+            config["income_keywords"],
+            config["expense_keywords"],
         )
 
         df = df.dropna(subset=["date", "amount"])

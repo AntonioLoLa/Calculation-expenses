@@ -1,9 +1,11 @@
-"""
-Bank-specific configurations for keyword matching and categorization.
+"""Bank-specific configurations for keyword matching and categorization.
+
 Each bank has its own keywords and patterns for identifying transactions.
 """
 
-BANK_CONFIGS = {
+from typing import Any
+
+BANK_CONFIGS: dict[str, dict[str, Any]] = {
     "caixabank": {
         "name": "CaixaBank",
         "income_keywords": [
@@ -26,14 +28,113 @@ BANK_CONFIGS = {
         ],
         "categories": {
             "rent": ["rent", "alquiler", "hipoteca"],
-            "groceries": ["supermarket", "grocery", "mercadona", "lidl", "carrefour", "aldi", "alcampo", "condis", "la tahona"],
-            "transport": ["uber", "cabify", "metro", "bus", "renfe", "gasolina", "repsol", "shell", "parking", "estacionamiento", "peaje", "ok mobility"],
-            "restaurants": ["restaurant", "bar", "cafe", "glovo", "just eat", "deliveroo", "kebab", "mcdonalds", "mc donald", "pizza", "burger", "burger king", "kfc", "prince", "paris", "boheme"],
-            "subscriptions": ["netflix", "spotify", "prime", "hbo", "icloud", "apple.com", "apple", "steam", "openai", "chatgpt"],
-            "utilities": ["electric", "luz", "agua", "gas", "internet", "telefon", "vodafone", "orange", "movistar"],
-            "health": ["pharmacy", "farmacia", "doctor", "dentist", "seguro", "hospital", "hemadis"],
-            "shopping": ["amazon", "aliexpress", "zalando", "decathlon", "corte ingles", "zara", "h&m", "lefties", "nike", "adidas", "media markt", "el corte", "dismoda"],
-            "entertainment": ["cine", "cinema", "concert", "concierto", "teatro", "musical", "hotel", "airbnb", "viaje", "travel", "boletos", "entradas", "palladium", "palace", "expo"],
+            "groceries": [
+                "supermarket",
+                "grocery",
+                "mercadona",
+                "lidl",
+                "carrefour",
+                "aldi",
+                "alcampo",
+                "condis",
+                "la tahona",
+            ],
+            "transport": [
+                "uber",
+                "cabify",
+                "metro",
+                "bus",
+                "renfe",
+                "gasolina",
+                "repsol",
+                "shell",
+                "parking",
+                "estacionamiento",
+                "peaje",
+                "ok mobility",
+            ],
+            "restaurants": [
+                "restaurant",
+                "bar",
+                "cafe",
+                "glovo",
+                "just eat",
+                "deliveroo",
+                "kebab",
+                "mcdonalds",
+                "mc donald",
+                "pizza",
+                "burger",
+                "burger king",
+                "kfc",
+                "prince",
+                "paris",
+                "boheme",
+            ],
+            "subscriptions": [
+                "netflix",
+                "spotify",
+                "prime",
+                "hbo",
+                "icloud",
+                "apple.com",
+                "apple",
+                "steam",
+                "openai",
+                "chatgpt",
+            ],
+            "utilities": [
+                "electric",
+                "luz",
+                "agua",
+                "gas",
+                "internet",
+                "telefon",
+                "vodafone",
+                "orange",
+                "movistar",
+            ],
+            "health": [
+                "pharmacy",
+                "farmacia",
+                "doctor",
+                "dentist",
+                "seguro",
+                "hospital",
+                "hemadis",
+            ],
+            "shopping": [
+                "amazon",
+                "aliexpress",
+                "zalando",
+                "decathlon",
+                "corte ingles",
+                "zara",
+                "h&m",
+                "lefties",
+                "nike",
+                "adidas",
+                "media markt",
+                "el corte",
+                "dismoda",
+            ],
+            "entertainment": [
+                "cine",
+                "cinema",
+                "concert",
+                "concierto",
+                "teatro",
+                "musical",
+                "hotel",
+                "airbnb",
+                "viaje",
+                "travel",
+                "boletos",
+                "entradas",
+                "palladium",
+                "palace",
+                "expo",
+            ],
             "services": ["peluqueria", "barberia", "salon", "tatuaje", "gym", "fitness", "barber"],
             "clothing": ["ropa", "clothing", "vestido", "zapatos", "shoes"],
         },
@@ -145,11 +246,11 @@ BANK_CONFIGS = {
 }
 
 
-def get_bank_config(bank_key: str):
+def get_bank_config(bank_key: str) -> dict[str, Any]:
     """Get configuration for a specific bank."""
     return BANK_CONFIGS.get(bank_key, BANK_CONFIGS["generic"])
 
 
 def get_available_banks() -> list[tuple[str, str]]:
     """Return list of (key, name) tuples for all available banks."""
-    return [(key, config["name"]) for key, config in BANK_CONFIGS.items()]
+    return [(key, str(config["name"])) for key, config in BANK_CONFIGS.items()]

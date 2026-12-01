@@ -196,7 +196,7 @@ To add support for a new bank:
 
 3. **Restart the application:**
    ```bash
-   docker-compose restart
+   docker compose restart
    ```
 
 The new bank will automatically appear in the UI dropdown and be available in the API.

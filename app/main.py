@@ -1,3 +1,5 @@
+"""FastAPI application exposing the health, banks and analyze endpoints."""
+
 import logging
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -16,12 +18,13 @@ app = FastAPI(title="Expense Optimizer API", version="1.0.0")
 
 
 @app.get("/health")
-def health():
+def health() -> dict[str, str]:
+    """Liveness probe used by Docker healthchecks."""
     return {"status": "ok"}
 
 
 @app.get("/banks")
-def get_banks():
+def get_banks() -> dict[str, list[dict[str, str]]]:
     """List the banks available for selection in the UI."""
     return {"banks": [{"key": key, "name": name} for key, name in get_available_banks()]}
 
@@ -32,13 +35,14 @@ async def analyze_expenses(
     lang: str = Form("es"),
     bank: str = Form("caixabank"),
 ) -> AnalyzeResponse:
+    """Parse an uploaded statement and return insights, in Spanish or English."""
     content = await file.read()
 
     if len(content) > settings.max_upload_mb * 1024 * 1024:
         raise HTTPException(status_code=413, detail="File too large")
 
     try:
-        df = parse_file(file.filename, content, bank=bank)
+        df = parse_file(file.filename or "", content, bank=bank)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
