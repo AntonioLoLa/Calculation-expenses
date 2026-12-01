@@ -8,8 +8,6 @@
 **Drop in a raw bank statement and see in seconds where your money goes, how it
 moves month to month and what you could cut, in Spanish or English.**
 
-<!-- TODO: add "▶ Live demo" link here once deployed -->
-
 ![Expense Optimizer dashboard analyzing the bundled sample statement](docs/img/dashboard-en.png)
 
 <sub>Screenshot generated from the synthetic `data/expenses_sample.csv`. No real
