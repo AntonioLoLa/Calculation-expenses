@@ -90,9 +90,9 @@ def analyze(df: pd.DataFrame, lang: str = "es", bank: str = "caixabank") -> dict
     if not pd.api.types.is_datetime64_any_dtype(df["date"]):
         df["date"] = pd.to_datetime(df["date"], dayfirst=True, errors="coerce")
 
-    # Split incomes vs. expenses. Sign was already normalized by the parser, so
-    # keyword-flagged rows are incomes and the rest of the negatives are expenses.
-    is_income = contains_any(df["description"], config["income_keywords"])
+    # Split incomes vs. expenses. Signs were already corrected by the parser, so any
+    # positive amount (or keyword-flagged row) is income and the negatives are expenses.
+    is_income = contains_any(df["description"], config["income_keywords"]) | (df["amount"] > 0)
     incomes = df[is_income].copy()
     expenses = df[~is_income & (df["amount"] < 0)].copy()
 
