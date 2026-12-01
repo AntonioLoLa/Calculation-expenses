@@ -14,7 +14,7 @@ from app.utils.hashing import sha256_bytes
 
 logger = logging.getLogger("expense_optimizer")
 
-app = FastAPI(title="Expense Optimizer API", version="1.0.0")
+app = FastAPI(title="Expense Optimizer API", version="1.1.0")
 
 
 @app.get("/health")
