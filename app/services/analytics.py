@@ -180,7 +180,7 @@ def _human_summary(
         "total_spent": round(total, 2),
         "transactions": tx_count,
         "main_category": main["category"] if main else None,
-        "main_category_share": f"{int(main['share'] * 100)}%" if main else None,
+        "main_category_share": f"{round(main['share'] * 100)}%" if main else None,
         "message": (
             t["main_msg"].format(category=_category_name(main["category"], lang))
             if main
@@ -214,7 +214,7 @@ def _recommendations(
     top = breakdown[0]
     if top["share"] > CONCENTRATION_THRESHOLD:
         message = t["concentration"].format(
-            percent=int(top["share"] * 100),
+            percent=round(top["share"] * 100),
             category=_category_name(top["category"], lang),
         )
         return [message]
