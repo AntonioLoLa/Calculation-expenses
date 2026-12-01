@@ -1,6 +1,6 @@
 # Expense Optimizer
 
-[![CI](https://github.com/AntonioLoLa/Calculation-expenses/actions/workflows/ci.yml/badge.svg)](https://github.com/AntonioLoLa/Calculation-expenses/actions/workflows/ci.yml)
+[![CI](https://github.com/AntonioLoLa/expense-optimizer/actions/workflows/ci.yml/badge.svg)](https://github.com/AntonioLoLa/expense-optimizer/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.10–3.12](https://img.shields.io/badge/python-3.10%E2%80%933.12-3776AB.svg)](pyproject.toml)
 [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
@@ -19,7 +19,7 @@ a **Streamlit** dashboard that talks to it over HTTP. Both run with Docker
 Compose and are covered by tests, strict typing and CI.
 
 ```bash
-git clone https://github.com/AntonioLoLa/Calculation-expenses.git expense-optimizer
+git clone https://github.com/AntonioLoLa/expense-optimizer.git
 cd expense-optimizer
 docker compose up --build        # UI → http://localhost:8501 · API → http://localhost:8000/docs
 ```
