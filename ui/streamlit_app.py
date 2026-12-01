@@ -85,6 +85,9 @@ def analyze_file(
         return None, f"HTTP {resp.status_code}"
 
 
+#: Must match ``server.maxUploadSize`` in .streamlit/config.toml and the API's MAX_UPLOAD_MB.
+MAX_UPLOAD_MB = 5
+
 # --------------------------------------------------------------------------- #
 # i18n
 # --------------------------------------------------------------------------- #
@@ -93,6 +96,9 @@ TEXTS = {
         "subtitle": "Convierte tu extracto bancario en información clara sobre tus gastos.",
         "bank": "Banco",
         "upload": "Arrastra tu extracto o haz clic para subirlo · CSV o XLSX",
+        "drop": "Arrastra aquí tu extracto",
+        "limit": "Máximo {mb} MB · CSV o XLSX",
+        "browse": "Elegir archivo",
         "empty_title": "Sube un extracto para empezar",
         "empty_body": "Elige tu banco arriba y sube un archivo CSV o XLSX para ver el análisis.",
         "analyzing": "Analizando tus gastos…",
@@ -118,6 +124,9 @@ TEXTS = {
         "subtitle": "Turn your bank statement into clear insight about your spending.",
         "bank": "Bank",
         "upload": "Drag your statement or click to upload · CSV or XLSX",
+        "drop": "Drag and drop your statement here",
+        "limit": "Up to {mb} MB · CSV or XLSX",
+        "browse": "Browse files",
         "empty_title": "Upload a statement to get started",
         "empty_body": "Pick your bank above and upload a CSV or XLSX file to see the analysis.",
         "analyzing": "Analyzing your spending…",
@@ -248,9 +257,9 @@ CSS = """
   .eo-note.tip .tag { background:#eef2ff; color:#3730a3; }
   .eo-ok { color:#475569; font-size:14px; padding:8px 2px; }
 
-  div[data-testid="stFileUploaderDropzone"] { background:#fff; border:1.5px dashed #cbd0d8; border-radius:14px; padding:14px 20px; }
-  div[data-testid="stFileUploaderDropzone"]:hover { border-color:#4f46e5; background:#fafaff; }
-  div[data-testid="stFileUploaderDropzone"] button { border-radius:10px !important; }
+  section[data-testid="stFileUploaderDropzone"] { background:#fff; border:1.5px dashed #cbd0d8; border-radius:14px; padding:14px 20px; }
+  section[data-testid="stFileUploaderDropzone"]:hover { border-color:#4f46e5; background:#fafaff; }
+  section[data-testid="stFileUploaderDropzone"] button { border-radius:10px !important; }
 
   div[data-testid="stRadio"] label { font-size:13.5px; }
   div[data-testid="stVerticalBlockBorderWrapper"] { background:#fff; border-radius:18px; border-color:#e9ebf0 !important; }
@@ -295,6 +304,26 @@ def eyebrow(text: str, sub: str = "") -> None:
     """Render a small uppercase section heading."""
     extra = f" <span>· {sub}</span>" if sub else ""
     st.markdown(f'<div class="eo-eyebrow">{text}{extra}</div>', unsafe_allow_html=True)
+
+
+def localize_uploader(texts: dict[str, str]) -> None:
+    """Translate the file uploader's built-in labels.
+
+    Streamlit hardcodes them in English, so the original text is hidden and the
+    localized one is drawn with ``::after``.
+    """
+    zone = 'section[data-testid="stFileUploaderDropzone"]'
+    instr = f'{zone} div[data-testid="stFileUploaderDropzoneInstructions"] > div'
+    limit = texts["limit"].format(mb=MAX_UPLOAD_MB)
+    st.markdown(
+        f"""<style>
+  {instr} > span, {instr} > small, {zone} > button {{ font-size:0 !important; }}
+  {instr} > span::after {{ content:"{texts['drop']}"; font-size:1rem; }}
+  {instr} > small::after {{ content:"{limit}"; font-size:.875rem; }}
+  {zone} > button::after {{ content:"{texts['browse']}"; font-size:1rem; }}
+</style>""",
+        unsafe_allow_html=True,
+    )
 
 
 def spacer(px: int = 24) -> None:
@@ -443,6 +472,7 @@ with head_r:
         else "en"
     )
 t = TEXTS[lang]
+localize_uploader(t)
 
 with head_l:
     st.markdown(
