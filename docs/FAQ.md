@@ -20,7 +20,7 @@
 
 4. **Streamlit cached old settings**
    - Solution: Clear cache and restart
-   - Run: `docker-compose down` and `docker-compose up`
+   - Run: `docker compose down` and `docker compose up`
 
 ### How do I know if AI is working?
 
@@ -28,7 +28,7 @@ After uploading a file:
 - ✅ If you see a section "🤖 AI Analysis" with text → AI is working
 - ❌ If you don't see it → AI is disabled or Ollama is unavailable
 
-Check logs: `docker-compose logs api | grep -i ollama`
+Check logs: `docker compose logs api | grep -i ollama`
 
 ### Can I use a different AI model?
 
@@ -61,8 +61,8 @@ cp .env.example .env
 **YES**, always restart:
 
 ```bash
-docker-compose down
-docker-compose up
+docker compose down
+docker compose up
 ```
 
 Why? Docker reads `.env` at startup. Changes won't apply until containers restart.
@@ -156,7 +156,7 @@ Add or remove keywords as needed. Restart Docker for changes to take effect.
 ### How do I stop the application?
 
 ```bash
-docker-compose down
+docker compose down
 ```
 
 This stops and removes all containers but keeps data.
@@ -165,16 +165,16 @@ This stops and removes all containers but keeps data.
 
 ```bash
 # All logs
-docker-compose logs
+docker compose logs
 
 # Just API
-docker-compose logs api
+docker compose logs api
 
 # Just UI
-docker-compose logs ui
+docker compose logs ui
 
 # Follow logs (live)
-docker-compose logs -f api
+docker compose logs -f api
 ```
 
 ### Can I run this without Docker?
@@ -195,7 +195,7 @@ streamlit run ui/streamlit_app.py
 ### How do I deploy this?
 
 Options:
-1. **VPS** - Install Docker, clone repo, run `docker-compose up`
+1. **VPS** - Install Docker, clone repo, run `docker compose up`
 2. **Heroku** - Requires `Procfile` and buildpacks (not included)
 3. **Cloud** - AWS, Google Cloud, Azure with containerization
 
@@ -209,7 +209,7 @@ This project is designed for **self-hosted** deployments.
 
 ```bash
 # With Docker
-docker-compose run api pytest tests/ -v
+docker compose run api pytest tests/ -v
 
 # Locally (if dependencies installed)
 pytest tests/ -v
@@ -231,7 +231,7 @@ Run with `pytest tests/ -v`
 Docker logs are temporary (stored in Docker daemon). To persist:
 
 ```bash
-docker-compose logs api > api.log
+docker compose logs api > api.log
 ```
 
 ---
@@ -255,12 +255,12 @@ docker-compose logs api > api.log
 
 2. Check Docker logs:
    ```bash
-   docker-compose logs
+   docker compose logs
    ```
 
 3. Rebuild:
    ```bash
-   docker-compose up --build
+   docker compose up --build
    ```
 
 ### Streamlit says "App not responding"
@@ -268,7 +268,7 @@ docker-compose logs api > api.log
 Usually a temporary issue. Try:
 
 ```bash
-docker-compose restart ui
+docker compose restart ui
 ```
 
 ### Out of memory errors
@@ -302,19 +302,19 @@ API_URL=https://your-app-name.onrender.com/analyze
 
 | Problem | Solution |
 |---------|----------|
-| Docker won't start | Run `docker-compose pull` then `docker-compose up` |
+| Docker won't start | Run `docker compose pull` then `docker compose up` |
 | Port 8000 in use | Change in `docker-compose.yml` or kill process using port |
 | AI not working | Check `ollama serve` is running, see "AI & Ollama" section |
 | Transactions wrong | Check bank selection, review [BANKS.md](BANKS.md) |
 | File won't upload | Check format (CSV/XLSX), delimiters, file size |
-| Tests failing | Run `docker-compose up --build` to rebuild cleanly |
-| .env changes ignored | Run `docker-compose down` then `docker-compose up` |
+| Tests failing | Run `docker compose up --build` to rebuild cleanly |
+| .env changes ignored | Run `docker compose down` then `docker compose up` |
 
 ---
 
 ## Getting Help
 
-1. **Check logs**: `docker-compose logs`
+1. **Check logs**: `docker compose logs`
 2. **Read**: [BANKS.md](BANKS.md) for bank-specific help
 3. **Review**: `app/services/bank_config.py` for configuration examples
 4. **API docs**: Visit `http://localhost:8000/docs` (Swagger UI)
@@ -345,7 +345,7 @@ API_URL=https://your-app-name.onrender.com/analyze
 
 ### `Module not found: app.services.bank_config`
 - Dockerfile not built correctly
-- Solution: `docker-compose up --build`
+- Solution: `docker compose up --build`
 
 ### `Port 8000 already in use`
 - Another app using port 8000
@@ -396,7 +396,7 @@ requirements.txt (raíz)        ← Único, usado por docker-compose
 
 ```bash
 # Verificar que los tests pasan
-docker-compose run api pytest tests/ -v
+docker compose run api pytest tests/ -v
 # Resultado esperado: 1 passed
 
 # Verificar que el API está vivo
@@ -414,17 +414,17 @@ curl http://localhost:8000/banks
 
 ```bash
 # Ver logs en tiempo real
-docker-compose logs -f ui
-docker-compose logs -f api
+docker compose logs -f ui
+docker compose logs -f api
 
 # Ejecutar tests
-docker-compose run api pytest tests/ -v
+docker compose run api pytest tests/ -v
 
 # Acceder a la terminal del contenedor
-docker-compose exec api bash
+docker compose exec api bash
 
 # Limpiar todo
-docker-compose down -v  # -v elimina volúmenes
+docker compose down -v  # -v elimina volúmenes
 ```
 
 ---
@@ -481,7 +481,7 @@ Add or remove keywords as needed. Restart Docker for changes to take effect.
 ### How do I stop the application?
 
 ```bash
-docker-compose down
+docker compose down
 ```
 
 This stops and removes all containers but keeps data.
@@ -490,16 +490,16 @@ This stops and removes all containers but keeps data.
 
 ```bash
 # All logs
-docker-compose logs
+docker compose logs
 
 # Just API
-docker-compose logs api
+docker compose logs api
 
 # Just UI
-docker-compose logs ui
+docker compose logs ui
 
 # Follow logs (live)
-docker-compose logs -f api
+docker compose logs -f api
 ```
 
 ### Can I run this without Docker?
@@ -520,7 +520,7 @@ streamlit run ui/streamlit_app.py
 ### How do I deploy this?
 
 Options:
-1. **VPS** - Install Docker, clone repo, run `docker-compose up`
+1. **VPS** - Install Docker, clone repo, run `docker compose up`
 2. **Heroku** - Requires `Procfile` and buildpacks (not included)
 3. **Cloud** - AWS, Google Cloud, Azure with containerization
 
@@ -534,7 +534,7 @@ This project is designed for **self-hosted** deployments.
 
 ```bash
 # With Docker
-docker-compose run api pytest tests/ -v
+docker compose run api pytest tests/ -v
 
 # Locally (if dependencies installed)
 pytest tests/ -v
@@ -556,7 +556,7 @@ Run with `pytest tests/ -v`
 Docker logs are temporary (stored in Docker daemon). To persist:
 
 ```bash
-docker-compose logs api > api.log
+docker compose logs api > api.log
 ```
 
 ---
@@ -580,12 +580,12 @@ docker-compose logs api > api.log
 
 2. Check Docker logs:
    ```bash
-   docker-compose logs
+   docker compose logs
    ```
 
 3. Rebuild:
    ```bash
-   docker-compose up --build
+   docker compose up --build
    ```
 
 ### Streamlit says "App not responding"
@@ -593,7 +593,7 @@ docker-compose logs api > api.log
 Usually a temporary issue. Try:
 
 ```bash
-docker-compose restart ui
+docker compose restart ui
 ```
 
 ### Out of memory errors
@@ -627,19 +627,19 @@ API_URL=https://your-app-name.onrender.com/analyze
 
 | Problem | Solution |
 |---------|----------|
-| Docker won't start | Run `docker-compose pull` then `docker-compose up` |
+| Docker won't start | Run `docker compose pull` then `docker compose up` |
 | Port 8000 in use | Change in `docker-compose.yml` or kill process using port |
 | AI not working | Check `ollama serve` is running, see "AI & Ollama" section |
 | Transactions wrong | Check bank selection, review [BANKS.md](BANKS.md) |
 | File won't upload | Check format (CSV/XLSX), delimiters, file size |
-| Tests failing | Run `docker-compose up --build` to rebuild cleanly |
-| .env changes ignored | Run `docker-compose down` then `docker-compose up` |
+| Tests failing | Run `docker compose up --build` to rebuild cleanly |
+| .env changes ignored | Run `docker compose down` then `docker compose up` |
 
 ---
 
 ## Getting Help
 
-1. **Check logs**: `docker-compose logs`
+1. **Check logs**: `docker compose logs`
 2. **Read**: [BANKS.md](BANKS.md) for bank-specific help
 3. **Review**: `app/services/bank_config.py` for configuration examples
 4. **API docs**: Visit `http://localhost:8000/docs` (Swagger UI)
@@ -670,7 +670,7 @@ API_URL=https://your-app-name.onrender.com/analyze
 
 ### `Module not found: app.services.bank_config`
 - Dockerfile not built correctly
-- Solution: `docker-compose up --build`
+- Solution: `docker compose up --build`
 
 ### `Port 8000 already in use`
 - Another app using port 8000
