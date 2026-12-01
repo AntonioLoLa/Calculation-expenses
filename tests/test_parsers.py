@@ -45,3 +45,14 @@ def test_factory_routes_caixabank_format(caixabank_bytes):
 def test_factory_rejects_unsupported_format():
     with pytest.raises(ValueError, match="Unsupported"):
         parse_file("notes.txt", b"hello world", bank="generic")
+
+
+def test_english_template_is_categorized_with_generic_rules():
+    from pathlib import Path
+
+    from app.services.analytics import analyze
+
+    content = Path("data/templates/template_en.csv").read_bytes()
+    df = parse_file("template_en.csv", content, bank="generic")
+    categories = {c["category"] for c in analyze(df, bank="generic")["category_breakdown"]}
+    assert {"rent", "groceries", "subscriptions"} <= categories
