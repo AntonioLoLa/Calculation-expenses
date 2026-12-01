@@ -121,6 +121,7 @@ Run `make help` to list every task.
 | `AI_ENABLED`    | `false`           | Enable the optional Ollama summary       |
 | `MAX_UPLOAD_MB` | `5`               | Max upload size (larger files get `413`) |
 | `API_URL`       | `http://api:8000` | API base URL used by the Streamlit UI    |
+| `OLLAMA_URL`    | `http://host.docker.internal:11434/api/generate` | Ollama endpoint (use `localhost` outside Docker) |
 
 ## API
 
@@ -186,7 +187,8 @@ GitHub Actions · ruff · black · mypy · pytest
 1. Install [Ollama](https://ollama.com) and run `ollama pull llama3.1:8b`.
 2. Set `AI_ENABLED=true` in `.env` and restart.
 
-If Ollama is unreachable, the request still succeeds without the summary.
+If Ollama is unreachable, the request still succeeds without the summary: it fails
+fast (1 s) and then skips the AI call for a minute instead of slowing every request.
 
 ## Contributing & license
 

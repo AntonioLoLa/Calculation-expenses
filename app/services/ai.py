@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 import re
+import time
 from typing import Any
 
 import httpx
 import pandas as pd
 
-# Config
-OLLAMA_URL = "http://host.docker.internal:11434/api/generate"
-MODEL_NAME = "llama3.1:8b"
+from app.config import settings
+
+#: After Ollama fails to connect, skip it for this long instead of making every
+#: request wait for the connect timeout again.
+UNAVAILABLE_BACKOFF_S = 60.0
+_unavailable_until = 0.0
 
 
 # Prompt templates
@@ -106,24 +110,33 @@ async def generate_ai_summary(
     Raises:
         ValueError: If the model output looks malformed.
         httpx.HTTPError: If Ollama is unreachable or returns an error.
+        ConnectionError: If Ollama failed recently and is still in back-off.
     """
     prompt = _build_prompt(
         stats=_compact_stats(df_enriched),
         lang=lang,
     )
 
+    global _unavailable_until
+    if time.monotonic() < _unavailable_until:
+        raise ConnectionError("Ollama marked unavailable; skipping AI summary")
+
     payload = {
-        "model": MODEL_NAME,
+        "model": settings.ollama_model,
         "prompt": prompt,
         "stream": False,
     }
 
-    timeout = httpx.Timeout(60.0, connect=5.0)
+    timeout = httpx.Timeout(60.0, connect=1.0)
 
-    async with httpx.AsyncClient(timeout=timeout) as client:
-        response = await client.post(OLLAMA_URL, json=payload)
-        response.raise_for_status()
-        raw_text = response.json().get("response", "")
+    try:
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            response = await client.post(settings.ollama_url, json=payload)
+            response.raise_for_status()
+            raw_text = response.json().get("response", "")
+    except (httpx.ConnectError, httpx.ConnectTimeout):
+        _unavailable_until = time.monotonic() + UNAVAILABLE_BACKOFF_S
+        raise
 
     cleaned = _clean_llm_text(raw_text)
 
