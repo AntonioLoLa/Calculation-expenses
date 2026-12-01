@@ -20,7 +20,7 @@ TEXTS = {
         "no_data": "No hay suficientes datos para analizar los gastos.",
         "anomaly": "Gasto inusual de {amount} € en {category}",
         "concentration": (
-            "El {percent}% de tu gasto se concentra en '{category}'. "
+            "El {percent}% de tu gasto se concentra en {category}. "
             "Podrías revisar si es posible reducirlo."
         ),
     },
@@ -29,7 +29,7 @@ TEXTS = {
         "no_data": "There is not enough data to analyze expenses.",
         "anomaly": "Unusual expense of {amount} € in {category}",
         "concentration": (
-            "{percent}% of your spending is concentrated in '{category}'. "
+            "{percent}% of your spending is concentrated in {category}. "
             "You may want to review if you can reduce it."
         ),
     },
@@ -193,7 +193,10 @@ def _anomalies(expenses: pd.DataFrame, t: dict[str, Any], lang: str) -> list[str
     if expenses.empty:
         return []
     threshold = expenses["amount_abs"].mean() * ANOMALY_FACTOR
-    big = expenses[expenses["amount_abs"] > threshold]
+    # A charge that repeats with the same description and amount in several
+    # months (rent, subscriptions) is expected, so it is never "unusual".
+    months_seen = expenses.groupby(["description", "amount_abs"])["month"].transform("nunique")
+    big = expenses[(expenses["amount_abs"] > threshold) & (months_seen < 2)]
     return [
         t["anomaly"].format(
             amount=_fmt_eur(float(row["amount_abs"]), lang),
