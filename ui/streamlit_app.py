@@ -44,8 +44,13 @@ ACCENT = "#4f46e5"
 # --------------------------------------------------------------------------- #
 # API
 # --------------------------------------------------------------------------- #
+@st.cache_resource(ttl=60, show_spinner=False)
 def resolve_api_base() -> str:
-    """Pick the first reachable API base URL across local and Docker setups."""
+    """Pick the first reachable API base URL across local and Docker setups.
+
+    Cached because Streamlit reruns the whole script on every interaction and
+    probing unreachable hosts would add latency to each click.
+    """
     env = os.getenv("API_URL", "").strip().rstrip("/")
     env = env.removesuffix("/analyze")
 
